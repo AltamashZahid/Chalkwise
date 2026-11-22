@@ -237,6 +237,7 @@ class PdfView(QGraphicsView):
 
         # read aloud
         self._tts = None
+        self._offline = None        # OfflineReader when there is no system speech engine (Linux)
         self._speak = None          # (page, words, char offsets)
         self._spoken = None         # (page, unrotated rect) of the word being spoken
 
@@ -1383,7 +1384,9 @@ class PdfView(QGraphicsView):
     def _speech(self):
         if self._tts is None:
             from PySide6.QtTextToSpeech import QTextToSpeech
-            self._tts = QTextToSpeech(self)
+
+            from .readaloud import qt_speech_engine
+            self._tts = QTextToSpeech(qt_speech_engine(), self)
             self._tts.sayingWord.connect(self._on_saying_word)
             self._tts.stateChanged.connect(self._on_speech_state)
         return self._tts
@@ -1412,16 +1415,26 @@ class PdfView(QGraphicsView):
             offsets.append(pos)
             parts.append(w[4])
             pos += len(w[4]) + 1
-        tts = self._speech()
         self._speak = (i, words, offsets)
         self.sel_bar.hide()
-        tts.say(" ".join(parts))
+        from .readaloud import OfflineReader, qt_speech_works
+        if qt_speech_works():
+            self._speech().say(" ".join(parts))
+        else:
+            if self._offline is None:
+                self._offline = OfflineReader(self)
+                self._offline.word.connect(self._on_offline_word)
+                self._offline.finished.connect(self.stop_reading)
+                self._offline.status.connect(lambda m: self.toast.show_message(m, 3000))
+            self._offline.start(parts)
         self.speaking_changed.emit(True)
         self.toast.show_message("Reading aloud · Esc to stop", 1400)
 
     def stop_reading(self):
         if self._tts is not None and self._speak is not None:
             self._tts.stop()
+        if self._offline is not None and self._speak is not None:
+            self._offline.stop(emit=False)
         was = self._speak is not None
         self._speak = None
         old, self._spoken = self._spoken, None
@@ -1434,8 +1447,15 @@ class PdfView(QGraphicsView):
         if not self._speak:
             return
         i, words, offsets = self._speak
-        k = max(0, bisect_right(offsets, start) - 1)
-        w = words[k]
+        self._show_spoken(max(0, bisect_right(offsets, start) - 1))
+
+    def _on_offline_word(self, k: int):
+        if self._speak:
+            self._show_spoken(k)
+
+    def _show_spoken(self, k: int):
+        i, words, offsets = self._speak
+        w = words[min(k, len(words) - 1)]
         self._spoken = (i, pymupdf.Rect(w[:4]))
         if i < len(self.pages):
             self.pages[i].update()

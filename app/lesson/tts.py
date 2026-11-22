@@ -2,10 +2,11 @@
 
 - Piper (default): free neural voices that sound natural. Each voice (60–115 MB) downloads once
   from the Piper project on Hugging Face, then everything runs offline on the CPU.
-- Windows: the built-in System.Speech voices. Instant and always available, but robotic.
+- System voice: instant but robotic. Windows' built-in System.Speech voices, espeak-ng on Linux
+  (`sudo apt install espeak-ng`), or `say` on macOS.
 
 Every sentence is cached by text + voice, so re-opening a lesson is instant.
-Voice ids: "piper:<voice name>" or "windows:<Female|Male|voice name>".
+Voice ids: "piper:<voice name>" or "system:<Female|Male>" ("windows:..." from older versions still works).
 """
 from __future__ import annotations
 
@@ -13,7 +14,9 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import wave
@@ -22,10 +25,27 @@ VOICES = [
     ("piper:en_US-lessac-medium", "Natural — US English, female (Piper, 60 MB download once)"),
     ("piper:en_US-ryan-high", "Natural — US English, male (Piper, 115 MB download once)"),
     ("piper:en_GB-alan-medium", "Natural — British English, male (Piper, 60 MB download once)"),
-    ("windows:Female", "Windows voice — female (instant, robotic)"),
-    ("windows:Male", "Windows voice — male (instant, robotic)"),
+    ("system:Female", "{} — female (instant, robotic)"),
+    ("system:Male", "{} — male (instant, robotic)"),
 ]
 DEFAULT_VOICE = "piper:en_US-lessac-medium"
+
+
+def _system_engine() -> str | None:
+    """What speaks "system:" voices here: 'windows', 'espeak-ng', 'espeak', 'say' or None."""
+    if os.name == "nt":
+        return "windows"
+    if sys.platform == "darwin" and shutil.which("say"):
+        return "say"
+    for exe in ("espeak-ng", "espeak"):
+        if shutil.which(exe):
+            return exe
+    return None
+
+
+_SYSTEM_NAME = {"windows": "Windows voice", "say": "macOS voice", "espeak-ng": "System voice (espeak-ng)",
+                "espeak": "System voice (espeak)"}.get(_system_engine() or "", "System voice (install espeak-ng)")
+VOICES = [(v, label.format(_SYSTEM_NAME)) for v, label in VOICES]
 
 _PS = r"""
 $ErrorActionPreference = 'Stop'
@@ -50,8 +70,8 @@ _piper_lock = threading.Lock()
 
 
 def base_dir() -> str:
-    base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
-    return os.path.join(base, "PDFReader")
+    from ..osutil import data_dir
+    return data_dir()
 
 
 def cache_dir() -> str:
@@ -71,12 +91,22 @@ def wav_seconds(data: bytes) -> float:
         return w.getnframes() / float(w.getframerate())
 
 
-def _normalize(voice: str | None) -> str:
+def normalize(voice: str | None) -> str:
     if not voice:
         return DEFAULT_VOICE
     if ":" not in voice:            # old lessons: "Female" / "Male"
-        return f"windows:{voice}"
+        return f"system:{voice}"
+    kind, name = voice.split(":", 1)
+    if kind == "windows":           # older versions
+        return f"system:{name}"
     return voice
+
+
+_normalize = normalize
+
+
+def system_voice_available() -> bool:
+    return _system_engine() is not None
 
 
 def _paths(texts, voice, rate):
@@ -123,6 +153,35 @@ def _run_piper(name: str, todo: list[dict], progress=None):
             progress(i + 1, len(todo))
 
 
+def _run_system(want: str, rate: int, todo: list[dict]):
+    engine = _system_engine()
+    if engine == "windows":
+        _run_windows(want, rate, todo)
+    elif engine in ("espeak-ng", "espeak"):
+        # en-us+f3 / en-us+m3: the clearest built-in variants; speed in words per minute
+        variant = "en-us+f3" if want.lower().startswith("f") else "en-us+m3"
+        for job in todo:
+            try:
+                subprocess.run([engine, "-v", variant, "-s", str(160 + 15 * rate), "-w", job["out"], "--stdin"],
+                               input=job["text"].encode("utf-8"), capture_output=True, timeout=120)
+            except (OSError, subprocess.SubprocessError):
+                pass
+    elif engine == "say":
+        # say writes AIFF; wrap it as 16-bit WAV with afconvert (ships with macOS)
+        for job in todo:
+            aiff = job["out"] + ".aiff"
+            try:
+                subprocess.run(["say", "-r", str(180 + 15 * rate), "-o", aiff, job["text"]], capture_output=True,
+                               timeout=120)
+                subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16", aiff, job["out"]], capture_output=True,
+                               timeout=60)
+            except (OSError, subprocess.SubprocessError):
+                pass
+            finally:
+                if os.path.exists(aiff):
+                    os.remove(aiff)
+
+
 def _run_windows(want: str, rate: int, todo: list[dict]):
     if os.name != "nt":
         return
@@ -149,7 +208,7 @@ def _run_windows(want: str, rate: int, todo: list[dict]):
 def synthesize(texts: list[str], voice: str | None = None, rate: int = 0, progress=None) -> list[bytes | None]:
     """One WAV (bytes) per text (None where speech isn't available).
     progress(done, total) is called while new sentences are generated.
-    If a Piper voice can't be used (e.g. no internet for the first download), Windows' voice is used."""
+    If a Piper voice can't be used (e.g. no internet for the first download), the system voice is used."""
     voice = _normalize(voice)
     paths = _paths(texts, voice, rate)
     todo = [{"text": t, "out": p} for t, p in zip(texts, paths) if t.strip() and not os.path.exists(p)]
@@ -159,10 +218,10 @@ def synthesize(texts: list[str], voice: str | None = None, rate: int = 0, progre
             try:
                 _run_piper(name, todo, progress)
             except Exception:
-                # fall back to the Windows voice for this run
-                return synthesize(texts, "windows:Female", rate, progress)
+                # fall back to the system voice for this run
+                return synthesize(texts, "system:Female", rate, progress)
         else:
-            _run_windows(name, rate, todo)
+            _run_system(name, rate, todo)
     out = []
     for t, p in zip(texts, paths):
         if t.strip() and os.path.exists(p) and os.path.getsize(p) > 44:

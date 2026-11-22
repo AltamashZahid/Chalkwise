@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QMainWindow, QMessageBox, QSpinBox, QStyle, QToolBar,
 )
 
+from .osutil import open_path
 from .animations import Anim
 from . import transcribe
 from .audio import Narrator, VoicePlayer
@@ -539,8 +540,16 @@ class MainWindow(QMainWindow):
             self.toggle_recording(False)
         if not self.narrator.start():
             self.a_narrate.setChecked(False)
-            QMessageBox.warning(self, "Narrate", "No microphone was found.\n\nPlug one in, or check Windows "
-                                "Settings → Privacy → Microphone and allow desktop apps to use it.")
+            from .osutil import LINUX, multimedia_error
+            if multimedia_error():
+                why = multimedia_error() + "."
+            elif LINUX:
+                why = ("No microphone was found.\n\nPlug one in and check it is selected and not muted in "
+                       "your desktop's Sound settings.")
+            else:
+                why = ("No microphone was found.\n\nPlug one in, or check Windows Settings → Privacy → "
+                       "Microphone and allow desktop apps to use it.")
+            QMessageBox.warning(self, "Narrate", why)
             return
         self._narr_t0 = rec.now()
         self._narr_timer.start()
@@ -582,7 +591,7 @@ class MainWindow(QMainWindow):
     def transcribe_all(self):
         if not transcribe.available():
             QMessageBox.information(self, "Transcribe", "Speech-to-text isn't installed.\n\nRun:\n"
-                                    ".venv\\Scripts\\pip install faster-whisper")
+                                    "pip install faster-whisper")
             return
         todo = [c for c in self.pdf.recorder.clips if not c.get("segments")]
         if not todo:
@@ -939,7 +948,7 @@ class MainWindow(QMainWindow):
         m.addSeparator()
         reload = m.addAction("Reload plugins", lambda: self.reload_plugins(True))
         reload.setShortcut("Ctrl+Shift+P")
-        m.addAction("Open plugins folder", lambda: os.startfile(PLUGIN_DIR))
+        m.addAction("Open plugins folder", lambda: open_path(PLUGIN_DIR))
         m.addAction(self.a_console)
         if self.plugins.errors and show_errors:
             QMessageBox.warning(self, "Plugin errors", "\n\n".join(self.plugins.errors))

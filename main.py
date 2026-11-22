@@ -21,9 +21,14 @@ def main() -> int:
         from app.selftest import run
         i = sys.argv.index("--selftest")
         return run(sys.argv[i + 1] if len(sys.argv) > i + 1 else None)
+    if sys.platform.startswith("linux") and os.environ.get("WAYLAND_DISPLAY") and not os.environ.get("QT_QPA_PLATFORM"):
+        os.environ["QT_QPA_PLATFORM"] = "wayland;xcb"   # native Wayland; X11 only as a fallback
     app = QApplication(sys.argv)
     app.setApplicationName("PDF Reader")
     app.setStyle("Fusion")
+    if sys.platform.startswith("linux"):
+        # matches chalkwise.desktop: Wayland/X11 docks show our icon and name, not "python"
+        app.setDesktopFileName("chalkwise")
     if os.path.exists(ICON):
         app.setWindowIcon(QIcon(ICON))
     win = MainWindow()

@@ -68,6 +68,20 @@ class TexError(ValueError):
     pass
 
 
+_FONTS: list | None = None
+
+
+def _text_fonts() -> list:
+    """Installed UI fonts in preference order (Segoe UI on Windows, Noto/Ubuntu/DejaVu on Linux)."""
+    global _FONTS
+    if _FONTS is None:
+        from matplotlib import font_manager
+        from ..osutil import UI_FONTS
+        have = {f.name for f in font_manager.fontManager.ttflist}
+        _FONTS = [f for f in UI_FONTS if f in have] or ["DejaVu Sans"]
+    return _FONTS
+
+
 @lru_cache(maxsize=1024)
 def _tex_path(tex: str, math_mode: bool) -> tuple[QPainterPath, float]:
     """Outline of one piece of TeX (or plain text) at size 1, y pointing down, baseline at 0.
@@ -90,7 +104,7 @@ def _tex_path(tex: str, math_mode: bool) -> tuple[QPainterPath, float]:
             src = tex if tex.strip().startswith("$") else f"${tex}$"
             tp = TextPath((0, 0), src, size=1, prop=FontProperties(family="serif"))
         else:
-            tp = TextPath((0, 0), tex, size=1, prop=FontProperties(family=["Segoe UI", "DejaVu Sans"]), usetex=False)
+            tp = TextPath((0, 0), tex, size=1, prop=FontProperties(family=_text_fonts()), usetex=False)
     except AttributeError:      # matplotlib can't build an empty path
         return QPainterPath(), 0.3
     except ValueError as e:     # TeX it can't parse

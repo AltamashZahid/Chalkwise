@@ -30,23 +30,71 @@ KEYRING_USER = "anthropic-api-key"
 
 
 # ------------------------------------------------------------------ API key
+def _key_file() -> str:
+    import os
+
+    from ..osutil import data_dir
+    return os.path.join(data_dir(), "anthropic-key")
+
+
 def get_key() -> str | None:
+    """The user's key: system keyring first (Windows Credential Manager, GNOME Keyring/KWallet,
+    macOS Keychain), then the private fallback file used where no keyring service runs."""
     try:
         import keyring
-        return keyring.get_password(KEYRING_SERVICE, KEYRING_USER) or None
+        k = keyring.get_password(KEYRING_SERVICE, KEYRING_USER)
+        if k:
+            return k
     except Exception:
+        pass
+    try:
+        with open(_key_file(), encoding="utf-8") as f:
+            return f.read().strip() or None
+    except OSError:
         return None
 
 
+def key_location() -> str:
+    """Human description of where set_key() puts the key on this computer."""
+    import sys
+    try:
+        import keyring
+        from keyring.backends import fail
+        kr = keyring.get_keyring()
+        if not isinstance(kr, fail.Keyring) and kr.priority > 0:
+            if sys.platform == "win32":
+                return "Windows Credential Manager"
+            if sys.platform == "darwin":
+                return "the macOS Keychain"
+            return "your desktop's keyring (GNOME Keyring / KWallet)"
+    except Exception:
+        pass
+    return "a private file only your user account can read"
+
+
 def set_key(key: str | None) -> None:
-    import keyring
+    import os
+    path = _key_file()
     if key:
-        keyring.set_password(KEYRING_SERVICE, KEYRING_USER, key.strip())
+        try:
+            import keyring
+            keyring.set_password(KEYRING_SERVICE, KEYRING_USER, key.strip())
+            if os.path.exists(path):
+                os.remove(path)
+            return
+        except Exception:
+            pass        # no keyring service (e.g. a minimal Linux desktop): private file instead
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(key.strip())
     else:
         try:
+            import keyring
             keyring.delete_password(KEYRING_SERVICE, KEYRING_USER)
         except Exception:
             pass
+        if os.path.exists(path):
+            os.remove(path)
 
 
 def _client():

@@ -10,7 +10,12 @@ import wave
 from array import array
 
 from PySide6.QtCore import QElapsedTimer, QObject, Signal
-from PySide6.QtMultimedia import QAudioFormat, QAudioSource, QMediaDevices
+try:
+    from PySide6.QtMultimedia import QAudioFormat, QAudioSource, QMediaDevices
+    HAVE_AUDIO = True
+except ImportError:         # Linux without libpulse: the app runs, silently
+    QAudioFormat = QAudioSource = QMediaDevices = None
+    HAVE_AUDIO = False
 
 TRACK_RATE = 44100   # replay track: 16-bit mono 44.1 kHz
 
@@ -94,9 +99,11 @@ class Narrator(QObject):
 
     @staticmethod
     def available() -> bool:
-        return not QMediaDevices.defaultAudioInput().isNull()
+        return HAVE_AUDIO and not QMediaDevices.defaultAudioInput().isNull()
 
     def start(self) -> bool:
+        if not HAVE_AUDIO:
+            return False
         dev = QMediaDevices.defaultAudioInput()
         if dev.isNull():
             return False
@@ -178,17 +185,20 @@ class VoicePlayer(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         from PySide6.QtCore import QTimer
+        self._files: dict[str, str] = {}
+        self._pending_offset: float | None = None
+        self.clip: dict | None = None
+        self._timer = QTimer(self, interval=60)
+        self._timer.timeout.connect(self._tick)
+        self._player = None
+        if not HAVE_AUDIO:
+            return
         from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
         self._out = QAudioOutput(self)
         self._player = QMediaPlayer(self)
         self._player.setAudioOutput(self._out)
         self._player.mediaStatusChanged.connect(self._on_status)
         self._player.playbackStateChanged.connect(self._on_state)
-        self._files: dict[str, str] = {}
-        self._pending_offset: float | None = None
-        self.clip: dict | None = None
-        self._timer = QTimer(self, interval=60)
-        self._timer.timeout.connect(self._tick)
 
     @property
     def playing(self) -> bool:
@@ -206,6 +216,9 @@ class VoicePlayer(QObject):
 
     def play(self, clip: dict, offset: float) -> None:
         from PySide6.QtCore import QUrl
+        if self._player is None:
+            self.stopped.emit()
+            return
         from PySide6.QtMultimedia import QMediaPlayer
         same = self.clip is not None and self.clip.get("id") == clip.get("id")
         self.clip = clip
@@ -244,13 +257,15 @@ class VoicePlayer(QObject):
             return
         self.clip = None
         self._timer.stop()
-        self._player.stop()
+        if self._player is not None:
+            self._player.stop()
         self.stopped.emit()
 
     def cleanup(self) -> None:
         from PySide6.QtCore import QUrl
         self.stop()
-        self._player.setSource(QUrl())
+        if self._player is not None:
+            self._player.setSource(QUrl())
         for p in self._files.values():
             try:
                 os.remove(p)

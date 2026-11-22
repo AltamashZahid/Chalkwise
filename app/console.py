@@ -33,7 +33,8 @@ class ConsoleDock(QDockWidget):
         self.api = api
         self.ns: dict = {"pymupdf": pymupdf, "fitz": pymupdf}
 
-        mono = QFont("Consolas", 10)
+        from .osutil import mono_font
+        mono = mono_font(10)
         self.editor = QPlainTextEdit(EXAMPLE)
         self.editor.setFont(mono)
         self.editor.setTabStopDistance(32)

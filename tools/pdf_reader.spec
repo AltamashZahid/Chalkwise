@@ -1,6 +1,7 @@
-# PyInstaller recipe for the Windows app folder.  Build with:  python tools/build_windows.py
+# PyInstaller recipe for the app folder.  Build with:  python tools/build_windows.py  (or build_linux.py)
 # -*- mode: python ; coding: utf-8 -*-
 import os
+import sys
 
 from PyInstaller.utils.hooks import collect_all, collect_data_files
 
@@ -13,7 +14,14 @@ datas = [
     (os.path.join(ROOT, "samples"), "samples"),
 ]
 binaries = []
-hiddenimports = ["keyring.backends.Windows", "app.lesson.ai", "app.lesson.dialog", "app.welcome"]
+hiddenimports = ["app.lesson.ai", "app.lesson.dialog", "app.welcome", "app.readaloud"]
+if sys.platform == "win32":
+    hiddenimports += ["keyring.backends.Windows"]
+    NAME = "PDF Reader"
+else:
+    # Linux: Secret Service (GNOME Keyring / KWallet) through D-Bus
+    hiddenimports += ["keyring.backends.SecretService", "keyring.backends.kwallet", "secretstorage", "jeepney"]
+    NAME = "chalkwise"
 
 # packages with data files / native parts that PyInstaller can't discover by itself
 for pkg in ("piper", "faster_whisper", "ctranslate2", "onnxruntime", "imageio_ffmpeg", "tokenizers"):
@@ -49,9 +57,9 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="PDF Reader",
+    name=NAME,
     icon=os.path.join(ROOT, "app", "resources", "icon.ico"),
     console=False,
     upx=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="PDF Reader", upx=False)
+coll = COLLECT(exe, a.binaries, a.datas, name=NAME, upx=False)

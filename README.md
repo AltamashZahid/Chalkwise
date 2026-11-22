@@ -2,17 +2,21 @@
 
 A desktop PDF reader/editor built with **PySide6** (Qt) and **PyMuPDF** (MuPDF), and extensible with Python plugins.
 
+Runs on **Windows** and **Linux** (macOS should work from source but is untested).
+
 ## Run
 
 ```
-run.bat                 # or:  .venv\Scripts\python.exe main.py [file.pdf]
+run.bat                 # Windows, or:  .venv\Scripts\python.exe main.py [file.pdf]
+./run.sh                # Linux,   or:  .venv/bin/python main.py [file.pdf]
 ```
 
 First-time setup on a new machine:
 
 ```
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\pip install -r requirements.txt      # Windows
+.venv/bin/pip install -r requirements.txt          # Linux
 ```
 
 `samples/sample.pdf` is a test document (`python tools/make_sample.py` regenerates it).
@@ -30,6 +34,35 @@ need nothing else. Requires PyInstaller (`pip install pyinstaller`) and Inno Set
 
 If an installed copy misbehaves, run `"PDF Reader.exe" --selftest report.txt`. It checks every part
 (maths, lessons, PDF writing, voices, speech-to-text, AI client, video export) and writes a report.
+
+### Linux
+
+```
+.venv/bin/python tools/build_linux.py
+```
+
+This builds two packages in `dist/` (about 380 MB each; run it on Linux with `desktop-file-utils` installed).
+Python and every library are included:
+
+- `Chalkwise-0.1.0-x86_64.AppImage`: one file. `chmod +x` it and double-click, on any distro.
+- `chalkwise-0.1.0-linux-x86_64.tar.gz`: unpack and run `./install.sh`. It adds Chalkwise to the app
+  menu and to "Open with" for PDFs, for your user only (no sudo). `./install.sh --uninstall` removes it.
+
+Everything works on a plain install. A few optional system packages make it better:
+
+| Package (Debian/Ubuntu name) | What it adds |
+|---|---|
+| `speech-dispatcher` | Read aloud with your desktop's own voice. Without it, read aloud uses the Piper narrator voice (it still highlights each word) |
+| `espeak-ng` | An instant robotic fallback voice for lessons when the Piper voice can't be downloaded |
+| `gnome-keyring` or KWallet | Stores your Anthropic API key in the keyring. Without one it goes in a private file (`~/.local/share/chalkwise/anthropic-key`, readable only by you) |
+| `libxcb-cursor0` | Needed by Qt on X11 sessions (Wayland sessions don't need it) |
+| `libfuse2` | Lets the AppImage mount itself; without it, run it with `--appimage-extract-and-run` |
+
+```
+sudo apt install speech-dispatcher espeak-ng libxcb-cursor0 libfuse2t64   # Ubuntu 24.04+ (older: libfuse2)
+```
+
+Voices, caches and the speech model live in `~/.local/share/chalkwise`; settings in `~/.config/PdfReader`.
 
 On first launch a short animated **welcome tour** introduces the main features (Help → Welcome tour to
 see it again). Help → *Watch the sample lesson* opens `samples/Elastic collision - lesson.pdf`.
@@ -53,9 +86,9 @@ this app's embedded voice replay when it saves.
 | **Hear what I said here** | Every drawing made while you were narrating gets a small speaker badge. Click it (or right-click → *Hear what I said here*) and your voice plays from that moment, with live captions. While it plays, whatever you drew at that moment **lights up** on the page. Works in presentation mode too |
 | **Transcript + captions** | Narration is turned into text automatically, **offline** (faster-whisper; the speech model, ~145 MB, downloads once). The **Narration** sidebar tab lists everything you said: search it and click a line to hear it and jump to what you drew. Captions show in the replay (CC) and are burned into exported MP4s. *Copy text* copies the whole transcript |
 | **Share as a web page** | In the replay player: one self-contained **.html** file with the replay video, your voice, toggleable captions, a clickable, searchable transcript and a step list. Anyone can open it in a browser; nothing to install |
-| **Animated lessons** | **Lesson → New lesson with AI** (Ctrl+Shift+L): type a topic and press **Generate with AI**: the app sends it to Claude with its own built-in instructions (teaching style, animation format, physics), checks the answer and has Claude fix any problems automatically, then shows what it cost (your own Anthropic API key, kept in Windows Credential Manager; *Lesson → AI settings*). No key? *Copy prompt instead* works with any AI chat. The lesson plays as a narrated, Manim-style animation: shapes draw themselves, maths writes itself and morphs term by term, balls move with real physics and freeze at the exact moment of contact, the camera zooms. A checker reports problems (bad maths, things off screen, overlapping labels) and copies a fix-up request for the AI. Export to MP4 or a web page, or **save as a PDF handout** with the lesson inside it (open it and press **F7** to watch). Sample: `samples/lessons/elastic_collision.json` |
+| **Animated lessons** | **Lesson → New lesson with AI** (Ctrl+Shift+L): type a topic and press **Generate with AI**: the app sends it to Claude with its own built-in instructions (teaching style, animation format, physics), checks the answer and has Claude fix any problems automatically, then shows what it cost (your own Anthropic API key, kept in Windows Credential Manager or your Linux keyring; *Lesson → AI settings*). No key? *Copy prompt instead* works with any AI chat. The lesson plays as a narrated, Manim-style animation: shapes draw themselves, maths writes itself and morphs term by term, balls move with real physics and freeze at the exact moment of contact, the camera zooms. A checker reports problems (bad maths, things off screen, overlapping labels) and copies a fix-up request for the AI. Export to MP4 or a web page, or **save as a PDF handout** with the lesson inside it (open it and press **F7** to watch). Sample: `samples/lessons/elastic_collision.json` |
 | Replay saved in the PDF | On save, the recording and narration are stored inside the PDF as an attached file. Reopen it later and press F5 to watch, or keep drawing to extend it. Turn off under Replay → *Save the replay inside the PDF* |
-| Read aloud | Ctrl+Shift+Space (or Listen on the selection bar) reads the selection, or the whole page, aloud with the Windows voice and highlights each word as it is spoken |
+| Read aloud | Ctrl+Shift+Space (or Listen on the selection bar) reads the selection, or the whole page, aloud with the system voice (or the Piper narrator voice on Linux without speech-dispatcher) and highlights each word as it is spoken |
 | Presentation mode | **F11**: full screen, one page at a time, black background, red **laser pointer** with a fading trail. ←/→, Space or click to change page; press P etc. to draw on the slide, Esc for the laser again, Esc to leave |
 | Animations | Smooth zoom and scrolling, pages fade in, ripple when you add something, shrink-fade when you erase, pulsing search hits, sliding popups and toasts, marching-ants selection boxes, animated welcome screen. Turn them off under View → Animations |
 | Annotate | Highlight, underline, strike-out, squiggly, sticky notes, text boxes, freehand ink. Pick a colour. Right-click an annotation to edit its comment, recolour or delete it |
@@ -111,7 +144,10 @@ app/sidebar.py       thumbnails / outline / annotation list
 app/plugins.py       plugin loader + PluginAPI
 app/welcome.py       first-run tour (its animations are drawn by the lesson engine)
 app/selftest.py      --selftest health check for installed copies
+app/osutil.py        the few things that differ per OS (data folder, opening files, fonts)
+app/readaloud.py     read aloud with the narrator voice where there is no system speech (Linux)
 tools/build_windows.py  icon + sample lesson + PyInstaller + Inno Setup -> dist/PDFReader-Setup-*.exe
+tools/build_linux.py    PyInstaller -> AppImage + tar.gz with install.sh
 app/console.py       Python console dock
 app/main_window.py   menus, toolbars, file handling
 plugins/             your Python scripts
@@ -127,7 +163,7 @@ plugins/             your Python scripts
 - Rotating a rectangle or ellipse turns it into a polygon (PDF rectangles can't be tilted). Text boxes and sticky notes can't be rotated.
 - GIF exports have no sound.
 - Transcription runs on the CPU: roughly half the length of the clip on a typical laptop. The first run needs internet to download the speech model.
-- Lesson narration uses Piper's natural voices (English; each downloads once, 60–115 MB, then works offline) or the Windows voices. The first build of a lesson records its narration (about a third of the lesson's length); after that it's cached. Lesson maths uses matplotlib's TeX subset: most common commands work, but not every LaTeX package.
+- Lesson narration uses Piper's natural voices (English; each downloads once, 60–115 MB, then works offline) or the system voice (Windows speech, espeak-ng on Linux). The first build of a lesson records its narration (about a third of the lesson's length); after that it's cached. Lesson maths uses matplotlib's TeX subset: most common commands work, but not every LaTeX package.
 - Speaker badges link drawings to the *current* recording. After *Start a new recording*, older drawings lose their badges.
 
 ## Roadmap
@@ -141,6 +177,7 @@ plugins/             your Python scripts
 - [x] Animated lessons from an AI prompt (Manim-style engine, physics, voice, PDF handout)
 - [x] Lessons: Generate with Claude directly, natural offline narrator voices (Piper)
 - [ ] Lessons: interactive sliders while playing, templates with forms, lessons on the phone
+- [x] Linux: AppImage + tar.gz installer, voices and read aloud without system services
 - [ ] Built-in translation of selected text
 - [ ] Selecting text across pages
 - [ ] Form filling, signatures

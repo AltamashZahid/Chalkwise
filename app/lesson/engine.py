@@ -19,6 +19,7 @@ import numpy as np
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPainterPathStroker, QPen, QTransform
 
+from ..osutil import ui_font
 from . import expr as X
 from . import geometry as G
 from .physics import Body, Contact, World
@@ -1444,7 +1445,7 @@ class Lesson:
         if not cap:
             return
         text, alpha = cap
-        f = QFont("Segoe UI")
+        f = ui_font()
         f.setPixelSize(max(14, self.width // 44))
         p.setFont(f)
         maxw = self.width * 0.8

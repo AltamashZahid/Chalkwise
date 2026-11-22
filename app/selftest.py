@@ -64,9 +64,11 @@ def run(report_path: str | None = None) -> int:
             Lesson({"title": "", **s}, width=320, height=180, voice=False).frame(2.0)
         return f"{len(SCENES)} scenes"
 
-    def windows_voice():
+    def system_voice():
         from .lesson import tts
-        wav = tts.synthesize([f"Self test {time.time()}"], "windows:Female")[0]
+        if not tts.system_voice_available():
+            return "SKIP: no system voice (Linux: sudo apt install espeak-ng)"
+        wav = tts.synthesize([f"Self test {time.time()}"], "system:Female")[0]
         assert wav, "no audio"
         return f"{tts.wav_seconds(wav):.1f}s of audio"
 
@@ -91,7 +93,19 @@ def run(report_path: str | None = None) -> int:
 
         from .lesson import ai
         anthropic.Anthropic(api_key="test")
-        return f"anthropic {anthropic.__version__}, key stored: {'yes' if ai.get_key() else 'no'}"
+        return (f"anthropic {anthropic.__version__}, key stored: {'yes' if ai.get_key() else 'no'}, "
+                f"kept in {ai.key_location()}")
+
+    def read_aloud():
+        from .osutil import multimedia_error
+        if multimedia_error():
+            return "SKIP: " + multimedia_error()
+        from PySide6.QtTextToSpeech import QTextToSpeech
+
+        from .readaloud import qt_speech_engine
+        if qt_speech_engine():
+            return f"system speech: {qt_speech_engine()} (listed: {', '.join(QTextToSpeech.availableEngines())})"
+        return "no system speech engine; reads with the narrator voice instead"
 
     def video_tool():
         import imageio_ffmpeg
@@ -109,8 +123,8 @@ def run(report_path: str | None = None) -> int:
         return "opened the sample lesson PDF"
 
     for name, fn in [("maths typesetting", maths), ("lesson engine + physics", lesson), ("PDF handout", handout),
-                     ("welcome tour scenes", tour), ("Windows voice", windows_voice), ("Piper voice", piper_voice),
-                     ("speech-to-text", speech_to_text), ("AI client", ai_client), ("video tool (ffmpeg)", video_tool),
+                     ("welcome tour scenes", tour), ("system voice", system_voice), ("Piper voice", piper_voice),
+                     ("read aloud", read_aloud), ("speech-to-text", speech_to_text), ("AI client", ai_client), ("video tool (ffmpeg)", video_tool),
                      ("main window", main_window)]:
         check(name, fn)
     head = f"PDF Reader self-test: {'all good' if not failures else f'{failures} problem(s)'}  (frozen={getattr(sys, 'frozen', False)})"

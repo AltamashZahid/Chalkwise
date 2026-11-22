@@ -23,7 +23,10 @@ from dataclasses import dataclass
 import pymupdf
 from PySide6.QtCore import QEasingCurve, QElapsedTimer, QPointF, QRectF, Qt, QTimer, QUrl
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPen, QPolygonF, QTransform
-from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+try:
+    from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+except ImportError:         # Linux without libpulse: replays play silently
+    QAudioOutput = QMediaPlayer = None
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QProgressDialog, QPushButton,
     QSlider, QVBoxLayout, QWidget,
@@ -503,7 +506,8 @@ class ReplayRenderer:
             p.setBrush(_qc(fill, box_a))
             p.drawRect(r)
             n = int(len(d["text"]) * clamp((prog - 0.15) / 0.85))
-            f = QFont("Helvetica")
+            f = QFont()
+            f.setFamilies(["Helvetica", "Arial", "Liberation Sans", "DejaVu Sans"])
             f.setPixelSize(max(1, round(d.get("fontsize", 12))))
             p.setFont(f)
             p.setPen(QColor("black"))
@@ -955,7 +959,8 @@ class ReplayDialog(QDialog):
             btn = QMessageBox.question(self, "Share", f"Saved {path}\n\n"
                                        "Send this one file to anyone — it plays in any web browser.\n\nOpen it now?")
             if btn == QMessageBox.StandardButton.Yes:
-                os.startfile(path)
+                from .osutil import open_path
+                open_path(path)
 
     def _speed_changed(self, _=None):
         self._sync_audio(force=True)

@@ -58,7 +58,7 @@ def _settings(main):
 
 def voice_setting(main) -> str:
     s = _settings(main)
-    return (s.value("lessonVoice", tts.DEFAULT_VOICE) if s is not None else None) or tts.DEFAULT_VOICE
+    return tts.normalize((s.value("lessonVoice", tts.DEFAULT_VOICE) if s is not None else None) or tts.DEFAULT_VOICE)
 
 
 def model_setting(main) -> str:
@@ -135,7 +135,7 @@ class AISettingsDialog(QDialog):
         keyrow.addWidget(self.key, 1)
         keyrow.addWidget(show)
         note = QLabel("Your own Anthropic API key, from <a href='https://console.anthropic.com/settings/keys'>"
-                      "console.anthropic.com</a>. It's kept in Windows Credential Manager on this PC and only sent "
+                      f"console.anthropic.com</a>. It's kept in {ai.key_location()} on this computer and only sent "
                       "to Anthropic. Each lesson costs a few cents to a few tens of cents; the app shows the cost.")
         note.setWordWrap(True)
         note.setOpenExternalLinks(True)
@@ -231,8 +231,8 @@ class LessonDialog(QDialog):
 
         self.answer = QPlainTextEdit()
         self.answer.setPlaceholderText("The lesson (JSON) appears here. You can also paste an AI's answer here…")
-        mono = QFont("Consolas")
-        mono.setPointSize(9)
+        from ..osutil import mono_font
+        mono = mono_font(9)
         self.answer.setFont(mono)
         open_btn = QPushButton("Open lesson file…")
         open_btn.clicked.connect(self.open_file)
