@@ -1,0 +1,118 @@
+{
+  "title": "Elastic collisions in 2D",
+  "physics": {"gravity": [0, 0], "walls": null, "restitution": 1.0},
+  "objects": {
+    "title": {"type": "Text", "text": "Elastic collisions", "size": 0.8, "at": [0, 0.5]},
+    "subtitle": {"type": "Text", "text": "where does each ball go?", "size": 0.42, "color": "GREY", "at": [0, -0.4]},
+    "grid": {"type": "NumberPlane", "opacity": 0.12},
+
+    "A": {"type": "Circle", "at": [-5, 0.3], "radius": 0.6, "mass": 2, "v": [2.2, 0], "color": "BLUE",
+          "fill_opacity": 0.35, "label": "m_1", "trail": true},
+    "B": {"type": "Circle", "at": [1.5, -0.25], "radius": 0.6, "mass": 1, "v": [-1.4, 0], "color": "ORANGE",
+          "fill_opacity": 0.35, "label": "m_2", "trail": true},
+    "vA": {"type": "Arrow", "from": "A", "vec": "A.v", "scale": 0.7, "color": "BLUE", "label": "\\vec{v}_1"},
+    "vB": {"type": "Arrow", "from": "B", "vec": "B.v", "scale": 0.7, "color": "ORANGE", "label": "\\vec{v}_2"},
+
+    "p_live": {"type": "MathTex", "tex": ["|\\vec{p}| = [[norm(A.m*A.v + B.m*B.v):.2f]]"], "colors": {"p": "GREEN"},
+               "size": 0.5, "at": [-4.9, 3.35], "fixed_in_frame": true},
+    "ke_live": {"type": "MathTex", "tex": ["KE = [[0.5*A.m*A.speed**2 + 0.5*B.m*B.speed**2:.2f]]"],
+                "colors": {"KE": "YELLOW"}, "size": 0.5, "fixed_in_frame": true, "next_to": ["p_live", "DOWN", 0.2]},
+
+    "normal": {"type": "DashedLine", "through": "contact.point", "direction": "contact.n", "length": 5,
+               "color": "RED", "label": "\\text{normal}", "label_pos": 0.97, "label_side": -1},
+    "tangent": {"type": "DashedLine", "through": "contact.point", "direction": "contact.t", "length": 4.5,
+                "color": "GREY", "label": "\\text{tangent}", "label_pos": 0.97, "label_side": 1},
+
+    "A_n": {"type": "Arrow", "from": "A", "vec": "proj(A.v, contact.n)", "scale": 0.5, "buff": 0, "color": "BLUE",
+            "stroke_width": 3, "label": "v_{1n}", "label_pos": 0.45, "label_side": 1},
+    "A_t": {"type": "Arrow", "from": "A", "vec": "proj(A.v, contact.t)", "scale": 0.5, "buff": 0, "color": "LIGHT_BLUE",
+            "stroke_width": 3, "label": "v_{1t}"},
+    "B_n": {"type": "Arrow", "from": "B", "vec": "proj(B.v, contact.n)", "scale": 0.5, "buff": 0, "color": "ORANGE",
+            "stroke_width": 3, "label": "v_{2n}", "label_pos": 0.5, "label_side": 1},
+    "B_t": {"type": "Arrow", "from": "B", "vec": "proj(B.v, contact.t)", "scale": 0.5, "buff": 0, "color": "GOLD",
+            "stroke_width": 3, "label": "v_{2t}"},
+
+    "eq_t": {"fixed_in_frame": true, "type": "MathTex", "tex": ["v_{1t}^\\prime", "=", "v_{1t}", "\\qquad", "v_{2t}^\\prime", "=", "v_{2t}"],
+             "colors": {"1t": "LIGHT_BLUE", "2t": "GOLD"}, "size": 0.46, "at": [3.6, 3.3]},
+    "eq_p": {"fixed_in_frame": true, "type": "MathTex",
+             "tex": ["m_1", "v_{1n}", "+", "m_2", "v_{2n}", "=", "m_1", "v_{1n}^\\prime", "+", "m_2", "v_{2n}^\\prime"],
+             "colors": {"1n": "BLUE", "2n": "ORANGE"}, "size": 0.46, "next_to": ["eq_t", "DOWN", 0.35]},
+    "eq_e": {"fixed_in_frame": true, "type": "MathTex",
+             "tex": ["\\tfrac{1}{2}m_1", "v_{1n}^2", "+", "\\tfrac{1}{2}m_2", "v_{2n}^2", "=",
+                     "\\tfrac{1}{2}m_1", "v_{1n}^{\\prime 2}", "+", "\\tfrac{1}{2}m_2", "v_{2n}^{\\prime 2}"],
+             "colors": {"1n": "BLUE", "2n": "ORANGE"}, "size": 0.42, "next_to": ["eq_p", "DOWN", 0.35]},
+    "eq_rel": {"fixed_in_frame": true, "type": "MathTex",
+               "tex": ["v_{1n}", "-", "v_{2n}", "=", "-(", "v_{1n}^\\prime", "-", "v_{2n}^\\prime", ")"],
+               "colors": {"1n": "BLUE", "2n": "ORANGE"}, "size": 0.55, "next_to": ["eq_p", "DOWN", 0.35]},
+    "rel_note": {"fixed_in_frame": true, "type": "Text", "text": "approach speed = separation speed", "size": 0.36, "color": "TEAL",
+                 "next_to": ["eq_rel", "DOWN", 0.2]},
+
+    "quiz": {"type": "Text", "text": "Quick check: if ball 2 were a wall,\nwhat happens to v1n?", "size": 0.48,
+             "at": [0, 0.6]},
+    "answer": {"type": "MathTex", "tex": ["v_{1n}^\\prime", "=", "-", "v_{1n}"], "colors": {"1n": "BLUE"},
+               "size": 0.8, "at": [0, -0.9]},
+    "answer_note": {"type": "Text", "text": "it simply bounces back", "size": 0.38, "color": "TEAL",
+                    "next_to": ["answer", "DOWN", 0.25]}
+  },
+  "steps": [
+    {"title": "The question",
+     "say": "Two balls are about to collide, slightly off centre. After they hit, where does each one go? Let's find out by looking, before calculating.",
+     "do": [{"Write": "title"}, {"FadeIn": "subtitle", "shift": "DOWN"}]},
+
+    {"title": "The setup",
+     "say": "Ball one is twice as heavy as ball two. The arrows show their velocities. Up in the corner, the app keeps a live count of the total momentum and the kinetic energy.",
+     "do": [{"FadeOut": ["title", "subtitle"]},
+            [{"FadeIn": "grid"}, {"Create": ["A", "B"]}],
+            [{"Create": "vA"}, {"Create": "vB"}],
+            [{"FadeIn": "p_live", "shift": "DOWN"}, {"FadeIn": "ke_live", "shift": "DOWN"}]]},
+
+    {"title": "Freeze at contact",
+     "say": "Watch them move. And freeze, right at the moment they touch.",
+     "do": [{"Simulate": ["A", "B"], "until": "contact"}, {"Flash": "contact.point"}, {"Wait": 0.6}]},
+
+    {"title": "Normal and tangent",
+     "say": "At this instant, the balls can only push on each other along the line joining their centres. That's the normal. The direction at right angles to it is the tangent.",
+     "do": [{"Create": "normal"}, {"Create": "tangent"}]},
+
+    {"title": "Split the velocities",
+     "say": "Let's zoom in and split each velocity into two pieces. One along the normal, and one along the tangent.",
+     "do": [[{"Camera": {"center": "contact.point", "zoom": 1.7}}, {"Set": ["A", "B"], "label": ""}],
+            [{"FadeOut": ["vA", "vB"]}, {"Create": ["A_n", "A_t"]}],
+            {"Create": ["B_n", "B_t"]}]},
+
+    {"title": "Tangent parts don't change",
+     "say": "Along the tangent there is no push at all, so the tangential parts can't change. Whatever they were before, they stay after.",
+     "do": [[{"Indicate": "A_t"}, {"Indicate": "B_t"}],
+            {"Camera": {"center": "contact.point + [2.6, 0.45]", "zoom": 1.3}},
+            {"Write": "eq_t"}]},
+
+    {"title": "Momentum along the normal",
+     "say": "Along the normal, it's just a one dimensional collision. Momentum along that line is conserved.",
+     "do": [[{"Indicate": "A_n"}, {"Indicate": "B_n"}], {"Write": "eq_p"}]},
+
+    {"title": "Energy",
+     "say": "And because the collision is elastic, kinetic energy is conserved as well.",
+     "do": [{"Write": "eq_e"}]},
+
+    {"title": "The neat result",
+     "say": "Put those two together and something neat falls out. The speed at which they approach each other equals the speed at which they separate. Only reversed.",
+     "do": [{"TransformMatchingTex": ["eq_e", "eq_rel"]}, {"FadeIn": "rel_note", "shift": "UP"},
+            {"Circumscribe": "eq_rel"}]},
+
+    {"title": "Let them go",
+     "say": "Now let them go. Watch the numbers in the corner: the total momentum and the energy stay exactly the same.",
+     "do": [[{"FadeOut": ["A_n", "A_t", "B_n", "B_t", "normal", "tangent", "eq_t", "eq_p", "eq_rel", "rel_note"]},
+             {"Camera": {"center": [0, 0], "zoom": 1}}],
+            [{"Create": "vA"}, {"Create": "vB"}],
+            {"Simulate": ["A", "B"], "until": 0.8},
+            [{"Indicate": "p_live"}, {"Indicate": "ke_live"}]]},
+
+    {"title": "Quick check",
+     "say": "Quick check. If ball two were a wall, what would happen to ball one's normal velocity? Think for a second.",
+     "do": [{"FadeOut": "all"}, {"Write": "quiz"}, {"Wait": 1.5}]},
+
+    {"title": "Answer",
+     "say": "It just reverses. Same speed along the normal, opposite direction. The tangential part, as always, carries on unchanged.",
+     "do": [{"Write": "answer"}, {"FadeIn": "answer_note", "shift": "UP"}]}
+  ]
+}

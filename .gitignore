@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# build output (installer, PyInstaller work files)
+build/
+dist/
+*.spec.bak
+
+# mobile: Flutter keeps its own mobile/.gitignore; also never commit machine paths or signing keys
+mobile/android/local.properties
+mobile/android/key.properties
+*.jks
+*.keystore
+
+# editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
