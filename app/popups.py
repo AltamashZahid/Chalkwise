@@ -82,12 +82,12 @@ class SelectionBar(QFrame):
             return b
 
         btn("⧉ Copy", "Copy (Ctrl+C)", self.copy.emit)
-        btn("🖍 Highlight", "Highlight", lambda: self.markup.emit("highlight"))
+        btn("Highlight", "Highlight", lambda: self.markup.emit("highlight"))
         btn("U̲", "Underline", lambda: self.markup.emit("underline"))
         btn("S̶", "Strike out", lambda: self.markup.emit("strikeout"))
-        self.meaning_btn = btn("📖 Meaning", "Look up the meaning (Ctrl+D)", self.meaning.emit)
-        btn("🔊", "Read aloud (Ctrl+Shift+Space)", self.speak.emit)
-        btn("🔍 Web", "Search the web", self.search.emit)
+        self.meaning_btn = btn("Meaning", "Look up the meaning (Ctrl+D)", self.meaning.emit)
+        btn("Listen", "Read aloud (Ctrl+Shift+Space)", self.speak.emit)
+        btn("Web", "Search the web", self.search.emit)
         self.hide()
 
     def show_at(self, anchor: QRect, short_text: bool) -> None:
@@ -148,7 +148,7 @@ class DictionaryCard(QFrame):
         b_copy.setText("⧉ Copy")
         b_copy.clicked.connect(lambda: QGuiApplication.clipboard().setText(self.body.toPlainText()))
         b_web = QToolButton(self)
-        b_web.setText("🔍 Search web")
+        b_web.setText("Search web")
         b_web.clicked.connect(lambda: web_search(self.word, "define "))
         foot.addStretch()
         foot.addWidget(b_copy)
@@ -270,7 +270,7 @@ class VoiceBar(QFrame):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(14, 8, 8, 8)
         lay.setSpacing(10)
-        self.icon = QLabel("🔊")
+        self.icon = QLabel("●")
         self.time = QLabel()
         self.time.setObjectName("time")
         self.text = QLabel()
@@ -278,7 +278,7 @@ class VoiceBar(QFrame):
         self.text.setMinimumWidth(260)
         self.text.setMaximumWidth(560)
         b = QToolButton(self)
-        b.setText("■ Stop")
+        b.setText("Stop")
         b.clicked.connect(self.stop.emit)
         lay.addWidget(self.icon)
         lay.addWidget(self.time)
@@ -286,7 +286,7 @@ class VoiceBar(QFrame):
         lay.addWidget(b)
         self.hide()
         self._blink = QTimer(self, interval=450)
-        self._blink.timeout.connect(lambda: self.icon.setText("🔉" if self.icon.text() == "🔊" else "🔊"))
+        self._blink.timeout.connect(lambda: self.icon.setText("○" if self.icon.text() == "●" else "●"))
 
     def start(self, caption: str = "") -> None:
         self.update_caption(caption, "")

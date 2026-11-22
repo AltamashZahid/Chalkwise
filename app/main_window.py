@@ -29,24 +29,24 @@ ICON = os.path.join(ROOT, "app", "resources", "icon.png")
 
 READ_TOOLS = [  # (tool, label, shortcut, status-bar hint)
     (Tool.SELECT, "↖ Select", "V", "Drag to select text · double-click a word · Alt+drag = box · drag shapes/images to move · Del deletes"),
-    (Tool.BOX, "⬚ Box", "B", "Drag a box around text to select it — then Copy, Highlight or look up its Meaning"),
-    (Tool.HAND, "✋ Hand", "H", "Drag to scroll the page"),
-    (Tool.HIGHLIGHT, "🖍 Highlight", "Y", "Drag over text to highlight it"),
+    (Tool.BOX, "Box", "B", "Drag a box around text to select it — then Copy, Highlight or look up its Meaning"),
+    (Tool.HAND, "Hand", "H", "Drag to scroll the page"),
+    (Tool.HIGHLIGHT, "Highlight", "Y", "Drag over text to highlight it"),
     (Tool.UNDERLINE, "U̲ Underline", "U", "Drag over text to underline it"),
     (Tool.STRIKEOUT, "S̶ Strike", "K", "Drag over text to strike it out"),
-    (Tool.NOTE, "🗨 Note", "N", "Click to place a sticky note"),
+    (Tool.NOTE, "Note", "N", "Click to place a sticky note"),
     (Tool.TEXTBOX, "𝐓 Text box", "T", "Drag a box (or click) to add a text box"),
-    (Tool.EDIT, "✎ Edit text", "E", "Click existing text to replace it, or click empty space to insert text"),
+    (Tool.EDIT, "Edit text", "E", "Click existing text to replace it, or click empty space to insert text"),
 ]
 PAINT_TOOLS = [
-    (Tool.PEN, "✏ Pen", "P", "Draw freehand · Size sets thickness"),
-    (Tool.MARKER, "🖊 Marker", "M", "Translucent highlighter marker"),
+    (Tool.PEN, "Pen", "P", "Draw freehand · Size sets thickness"),
+    (Tool.MARKER, "Marker", "M", "Translucent highlighter marker"),
     (Tool.LINE, "╱ Line", "L", "Drag to draw a line · Shift snaps to 45°"),
-    (Tool.ARROW, "➚ Arrow", "A", "Drag to draw an arrow · Shift snaps to 45°"),
-    (Tool.RECT, "▭ Rectangle", "R", "Drag to draw a rectangle · Shift = square · toggle Fill"),
-    (Tool.ELLIPSE, "◯ Ellipse", "O", "Drag to draw an ellipse · Shift = circle · toggle Fill"),
-    (Tool.ERASER, "⌫ Eraser", "X", "Click or drag over annotations, drawings and images to erase them"),
-    (Tool.IMAGE, "🖼 Image", "I", "Drag a box (or click) to place an image from a file · Ctrl+V pastes an image"),
+    (Tool.ARROW, "Arrow", "A", "Drag to draw an arrow · Shift snaps to 45°"),
+    (Tool.RECT, "Rectangle", "R", "Drag to draw a rectangle · Shift = square · toggle Fill"),
+    (Tool.ELLIPSE, "Ellipse", "O", "Drag to draw an ellipse · Shift = circle · toggle Fill"),
+    (Tool.ERASER, "Eraser", "X", "Click or drag over annotations, drawings and images to erase them"),
+    (Tool.IMAGE, "Image", "I", "Drag a box (or click) to place an image from a file · Ctrl+V pastes an image"),
 ]
 TOOLS = READ_TOOLS + PAINT_TOOLS
 PALETTE = ["#ffd633", "#ff8a3d", "#ff4d4d", "#e64ce6", "#4d8cff", "#26c6da", "#43c45a", "#222222"]
@@ -150,28 +150,28 @@ class MainWindow(QMainWindow):
         self.a_meaning = self._act("Look up &meaning", v.lookup_meaning, "Ctrl+D")
         self.a_find = self._act("&Find…", self.show_find, QKeySequence.StandardKey.Find)
 
-        self.a_replay = self._act("▶ Replay my work", self.open_replay, "F5",
+        self.a_replay = self._act("Replay my work", self.open_replay, "F5",
                                   tip="Watch everything you drew and annotated play back as an animation")
         self.a_rec_pause = self._act("Pause recording", self.toggle_recording, checkable=True)
         self.a_rec_reset = self._act("Start a new recording from here", self.reset_recording)
-        self.a_lesson_new = self._act("✨ New lesson with AI…", self.new_lesson, "Ctrl+Shift+L",
+        self.a_lesson_new = self._act("New lesson with AI…", self.new_lesson, "Ctrl+Shift+L",
                                       tip="Describe a topic; the app builds the AI prompt, then plays the animated lesson")
         self.a_lesson_open = self._act("Open lesson file…", self.open_lesson_file)
-        self.a_lesson_play = self._act("▶ Play the lesson in this PDF", self.play_pdf_lesson, "F7")
-        self.a_narrate = self._act("🎙 Narrate", self.toggle_narration, "F6", checkable=True,
+        self.a_lesson_play = self._act("Play the lesson in this PDF", self.play_pdf_lesson, "F7")
+        self.a_narrate = self._act("Narrate", self.toggle_narration, "F6", checkable=True,
                                    tip="Record your voice while you draw — the replay and exported video will include it (F6)")
         self.a_embed = self._act("Save the replay inside the PDF", self.toggle_embed, checkable=True,
                                  tip="When you save, the recording (and narration) is stored in the PDF so you can replay it later")
         self.a_embed.setChecked(self.pdf.embed_replay)
-        self.a_transcribe = self._act("📝 Transcribe narration", self.transcribe_all,
+        self.a_transcribe = self._act("Transcribe narration", self.transcribe_all,
                                       tip="Turn your narration into searchable text and captions (offline)")
         self.a_auto_tr = self._act("Transcribe automatically", self.toggle_auto_transcribe, checkable=True,
                                    tip="Transcribe each narration clip as soon as you stop talking")
         self.a_auto_tr.setChecked(self.settings.value("autoTranscribe", True, type=bool))
-        self.a_voice_marks = self._act("Show 🔊 on drawings with narration", self.toggle_voice_marks, checkable=True,
+        self.a_voice_marks = self._act("Show speaker badges on drawings with narration", self.toggle_voice_marks, checkable=True,
                                        tip="Click the badge to hear what you said when you drew it")
         self.a_voice_marks.setChecked(True)
-        self.a_read = self._act("🔊 Read aloud", lambda: self.view.read_aloud(), "Ctrl+Shift+Space",
+        self.a_read = self._act("Read aloud", lambda: self.view.read_aloud(), "Ctrl+Shift+Space",
                                 tip="Read the selected text (or the whole page) aloud, highlighting each word")
         self.a_present = self._act("Presentation mode", self.toggle_presentation, "F11", checkable=True,
                                    tip="Full screen, one page at a time, with a laser pointer (F11)")
@@ -210,7 +210,7 @@ class MainWindow(QMainWindow):
         self.tool_actions[Tool.SELECT].setChecked(True)
 
         self.a_color = self._act("Colour…", self.pick_color, tip="Pick any colour")
-        self.a_fill = self._act("◧ Fill", lambda on: setattr(v, "fill_shapes", on), checkable=True,
+        self.a_fill = self._act("Fill", lambda on: setattr(v, "fill_shapes", on), checkable=True,
                                 tip="Fill rectangles and ellipses")
         self._refresh_color_icon()
 
@@ -370,11 +370,11 @@ class MainWindow(QMainWindow):
         self.find_edit.setMaximumWidth(420)
         self.find_edit.returnPressed.connect(self._find_next)
         self.find_bar.addWidget(self.find_edit)
-        self.find_bar.addAction("▲", lambda: self.view.search_step(-1)).setToolTip("Previous match")
-        self.find_bar.addAction("▼", self._find_next).setToolTip("Next match")
+        self.find_bar.addAction("Prev", lambda: self.view.search_step(-1)).setToolTip("Previous match")
+        self.find_bar.addAction("Next", self._find_next).setToolTip("Next match")
         self.find_count = QLabel("  ")
         self.find_bar.addWidget(self.find_count)
-        self.find_bar.addAction("✕", self.hide_find).setToolTip("Close (Esc)")
+        self.find_bar.addAction("Close", self.hide_find).setToolTip("Close (Esc)")
         self._last_search = None
         prev = QAction(self)
         prev.setShortcut("Shift+Return")
@@ -426,7 +426,7 @@ class MainWindow(QMainWindow):
         self.sidebar.page_requested.connect(lambda i: self.view.goto_page(i, True))
         self.view.exit_presentation.connect(lambda: self.toggle_presentation(False))
         self.view.speaking_changed.connect(
-            lambda on: self.a_read.setText("⏹ Stop reading" if on else "🔊 Read aloud"))
+            lambda on: self.a_read.setText("Stop reading" if on else "Read aloud"))
         self._rebuild_recent_menu()
 
     # ================================================================ UI state
@@ -494,7 +494,7 @@ class MainWindow(QMainWindow):
     def toggle_animations(self, on: bool):
         Anim.enabled = on
         self.settings.setValue("animations", on)
-        self.view.toast.show_message("Animations on ✨" if on else "Animations off")
+        self.view.toast.show_message("Animations on" if on else "Animations off")
 
     # ================================================================ replay
     def _update_rec_status(self):
@@ -509,12 +509,12 @@ class MainWindow(QMainWindow):
             sec = int(self.narrator.elapsed())
             meter = "".join(f"<span style='color:{'#43c45a' if k < 6 else '#ffb020' if k < 8 else '#e5484d'}'>▮</span>"
                             if k < bars else "<span style='color:#c8ccd4'>▮</span>" for k in range(10))
-            self.status_rec.setText(f"  <span style='color:#e5484d'>🎙</span> {sec // 60}:{sec % 60:02d} {meter} "
+            self.status_rec.setText(f"  <span style='color:#e5484d'>●</span> {sec // 60}:{sec % 60:02d} {meter} "
                                     f"· {rec.steps} steps  ")
             self.status_rec.setStyleSheet("")
             return
         if rec.paused:
-            self.status_rec.setText(f"  ❚❚ Recording paused · {rec.steps} steps  ")
+            self.status_rec.setText(f"  Recording paused · {rec.steps} steps  ")
             self.status_rec.setStyleSheet("color: #888;")
             return
         self._rec_blink = not self._rec_blink if Anim.enabled else True
@@ -544,8 +544,8 @@ class MainWindow(QMainWindow):
             return
         self._narr_t0 = rec.now()
         self._narr_timer.start()
-        self.a_narrate.setText("⏹ Stop narrating")
-        self.view.toast.show_message("🎙 Narrating — talk while you draw · F6 to stop", 1800)
+        self.a_narrate.setText("Stop narrating")
+        self.view.toast.show_message("Narrating — talk while you draw · F6 to stop", 1800)
 
     def _finish_narration(self, keep: bool = True):
         if self.narrator.recording:
@@ -556,7 +556,7 @@ class MainWindow(QMainWindow):
         self.a_narrate.blockSignals(True)
         self.a_narrate.setChecked(False)
         self.a_narrate.blockSignals(False)
-        self.a_narrate.setText("🎙 Narrate")
+        self.a_narrate.setText("Narrate")
         self._update_rec_status()
 
     def _checkpoint_narration(self):
@@ -576,7 +576,7 @@ class MainWindow(QMainWindow):
         if self.a_auto_tr.isChecked() and transcribe.available():
             self.transcriber.submit(clip["id"], clip["wav"])
         self.sidebar.refresh_narration()
-        self.view.viewport().update()   # 🔊 badges appear on what was drawn while talking
+        self.view.viewport().update()   # badges appear on what was drawn while talking
 
     # ---- transcripts
     def transcribe_all(self):
@@ -591,7 +591,7 @@ class MainWindow(QMainWindow):
         for c in todo:
             self.transcriber.submit(c["id"], c["wav"])
         self.sidebar.refresh_narration()
-        self.view.toast.show_message(f"📝 Transcribing {len(todo)} clip(s) in the background…", 2200)
+        self.view.toast.show_message(f"Transcribing {len(todo)} clip(s) in the background…", 2200)
 
     def _on_transcribed(self, clip_id: str, lines: list):
         clip = self.pdf.recorder.clip_by_id(clip_id)
@@ -603,7 +603,7 @@ class MainWindow(QMainWindow):
             self._update_ui()
         self.sidebar.refresh_narration()
         words = sum(len(t.split()) for *_x, t in lines)
-        self.view.toast.show_message(f"📝 Transcript ready ({words} words) — search it in the 🎙 Narration tab", 2600)
+        self.view.toast.show_message(f"Transcript ready ({words} words) — search it in the Narration tab", 2600)
 
     def _on_transcribe_failed(self, clip_id: str, msg: str):
         self.sidebar.refresh_narration()
@@ -786,11 +786,11 @@ class MainWindow(QMainWindow):
         self._update_ui()
         from .lesson.handout import LESSON_NAME
         if LESSON_NAME in self.pdf.doc.embfile_names():
-            self.view.toast.show_message("✨ This PDF contains an animated lesson — press F7 to play it", 3600)
+            self.view.toast.show_message("This PDF contains an animated lesson — press F7 to play it", 3600)
         elif self.pdf.replay_restored:
             rec = self.pdf.recorder
             voice = f" + {len(rec.clips)} voice clip(s)" if rec.clips else ""
-            self.view.toast.show_message(f"▶ This PDF has a saved replay ({rec.steps} steps{voice}) — press F5", 3200)
+            self.view.toast.show_message(f"This PDF has a saved replay ({rec.steps} steps{voice}) — press F5", 3200)
         return True
 
     def save(self) -> bool:
@@ -804,7 +804,7 @@ class MainWindow(QMainWindow):
         except Exception as e:
             QMessageBox.critical(self, "Save failed", str(e))
             return False
-        self.view.toast.show_message("Saved ✓")
+        self.view.toast.show_message("Saved")
         self._update_ui()
         return True
 
@@ -823,7 +823,7 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "Save failed", str(e))
             return False
         self._add_recent(path)
-        self.view.toast.show_message("Saved ✓")
+        self.view.toast.show_message("Saved")
         self._update_ui()
         return True
 
@@ -851,7 +851,7 @@ class MainWindow(QMainWindow):
         path, _ = QFileDialog.getSaveFileName(self, "Export page", f"{base}_p{i + 1}.png", "PNG image (*.png)")
         if path:
             self.pdf.render(i, 2.0).save(path)
-            self.view.toast.show_message("Exported ✓")
+            self.view.toast.show_message("Exported")
 
     def _recent(self) -> list[str]:
         recent = self.settings.value("recent") or []
@@ -1013,7 +1013,7 @@ class MainWindow(QMainWindow):
             ("F12", "Python console"), ("Ctrl+Shift+P", "Reload plugins"),
             ("F5", "Replay my work (Space = play/pause in the player)"),
             ("F6", "Start / stop voice narration"), ("Ctrl+Shift+Space", "Read aloud"),
-            ("Click 🔊 on a drawing", "Hear what you said when you drew it"),
+            ("Click the speaker badge on a drawing", "Hear what you said when you drew it"),
             ("F11", "Presentation mode (←/→ pages, Esc leaves)"),
             ("Arrow keys (object selected)", "Nudge it 1 pt (Shift = 10 pt)"),
             ("Drag handles", "Resize · top knob rotates (Shift snaps to 15° / keeps aspect)"),

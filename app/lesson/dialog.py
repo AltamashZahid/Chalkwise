@@ -2,7 +2,7 @@
 
 The user only describes the topic. The app adds its own hidden instructions (prompt.md: teaching
 style, the exact JSON format, the physics helpers) to make the full prompt, then either
-- ✨ Generate: calls Claude directly with the user's API key (checks and auto-fixes the result), or
+- Generate: calls Claude directly with the user's API key (checks and auto-fixes the result), or
 - Copy prompt: for pasting into any AI chat; the answer is pasted back, checked and played.
 """
 from __future__ import annotations
@@ -206,7 +206,7 @@ class LessonDialog(QDialog):
         form.addRow("Length", self.length)
         form.addRow("Wishes", self.extra)
 
-        self.gen_btn = QPushButton("✨ Generate with AI")
+        self.gen_btn = QPushButton("Generate with AI")
         self.gen_btn.setDefault(True)
         self.gen_btn.setStyleSheet("QPushButton { font-weight: 600; padding: 6px 14px; }")
         self.gen_btn.clicked.connect(self.generate)
@@ -236,7 +236,7 @@ class LessonDialog(QDialog):
         self.answer.setFont(mono)
         open_btn = QPushButton("Open lesson file…")
         open_btn.clicked.connect(self.open_file)
-        check = QPushButton("Check && play ▶")
+        check = QPushButton("Check && play")
         check.clicked.connect(self.check_and_play)
         row2 = QHBoxLayout()
         row2.addWidget(open_btn)
@@ -253,7 +253,7 @@ class LessonDialog(QDialog):
         self.save_pdf.clicked.connect(self.save_handout)
         self.save_json = QPushButton("Save lesson file…")
         self.save_json.clicked.connect(self.save_lesson)
-        self.play_btn = QPushButton("▶ Play")
+        self.play_btn = QPushButton("Play")
         self.play_btn.clicked.connect(self.play)
         for b in (self.save_pdf, self.save_json, self.play_btn):
             b.setEnabled(False)
@@ -327,7 +327,7 @@ class LessonDialog(QDialog):
         text = build_prompt(self.topic.text(), self.level.currentText(), self.length.currentText(),
                             self.extra.toPlainText())
         QGuiApplication.clipboard().setText(text)
-        self.report.setText(f"✓ Copied ({len(text):,} characters). Paste it into an AI chat, then paste its "
+        self.report.setText(f"Copied ({len(text):,} characters). Paste it into an AI chat, then paste its "
                             "answer below and click Check & play.")
 
     def show_hidden(self):
@@ -341,7 +341,7 @@ class LessonDialog(QDialog):
 
     def copy_fix(self):
         QGuiApplication.clipboard().setText(fix_prompt(self.problems))
-        self.report.setText(self.report.text() + "<br>✓ Fix-up request copied. Send it in the same AI chat and "
+        self.report.setText(self.report.text() + "<br>Fix-up request copied. Send it in the same AI chat and "
                             "paste the new answer above.")
 
     # ------------------------------------------------------------ lesson
@@ -380,7 +380,7 @@ class LessonDialog(QDialog):
                                 f"can ask the AI to polish them:<br>{shown}{more}<br>{cost}")
             self.fix_btn.show()
         else:
-            self.report.setText(f"✓ “{lesson.title}”: {len(lesson.lesson_steps)} steps, {lesson.total:.0f} s, "
+            self.report.setText(f"“{lesson.title}”: {len(lesson.lesson_steps)} steps, {lesson.total:.0f} s, "
                                 f"no problems found. {cost}")
             self.fix_btn.hide()
         self.play()
@@ -410,7 +410,7 @@ class LessonDialog(QDialog):
 def play_lesson(main, lesson: Lesson):
     from ..replay import ReplayDialog
     dlg = ReplayDialog(lesson, main)
-    dlg.setWindowTitle(f"Lesson · {lesson.title}" + ("  ·  🔊 narrated" if lesson.narrated else ""))
+    dlg.setWindowTitle(f"Lesson · {lesson.title}" + ("  ·  narrated" if lesson.narrated else ""))
     dlg.resize(1180, 760)
     dlg.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
     main._lesson_player = dlg

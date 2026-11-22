@@ -99,7 +99,7 @@ SCENES = {
 CARDS = [
     ("read", "A PDF reader you can paint on",
      "Read, highlight and write on any PDF. Pens, shapes, text boxes and images, with move, resize and rotate "
-     "handles. Select text and press 📖 to look up a word.",
+     "handles. Select text and choose Meaning to look up a word.",
      ["Ctrl+O open", "P pen", "H highlight", "B box select"]),
     ("replay", "Replay my work",
      "Everything you draw is recorded. Press F5 to watch it play back as an animation: strokes draw themselves "
@@ -242,9 +242,9 @@ class WelcomeTour(QDialog):
         self.next = QPushButton("Next")
         self.next.setDefault(True)
         self.next.clicked.connect(lambda: self.go(self.stack.currentIndex() + 1))
-        self.sample = QPushButton("▶ Watch the sample lesson")
+        self.sample = QPushButton("Watch the sample lesson")
         self.sample.clicked.connect(self._sample)
-        self.make = QPushButton("✨ Make a lesson")
+        self.make = QPushButton("Make a lesson")
         self.make.clicked.connect(self._make)
         self.start = QPushButton("Start")
         self.start.clicked.connect(self.accept)

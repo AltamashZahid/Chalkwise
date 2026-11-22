@@ -61,7 +61,7 @@ class Sidebar(QTabWidget):
         self.narr_list.setWordWrap(True)
         self.narr_list.itemClicked.connect(self._narr_clicked)
         row = QHBoxLayout()
-        self.transcribe_btn = QPushButton("📝 Transcribe")
+        self.transcribe_btn = QPushButton("Transcribe")
         self.transcribe_btn.setToolTip("Turn the narration into text (offline)")
         self.transcribe_btn.clicked.connect(self.transcribe_requested.emit)
         copy = QPushButton("⧉ Copy text")
@@ -72,7 +72,7 @@ class Sidebar(QTabWidget):
         lay.addWidget(self.narr_search)
         lay.addWidget(self.narr_list, 1)
         lay.addLayout(row)
-        self.addTab(self.narr, "🎙 Narration")
+        self.addTab(self.narr, "Narration")
         self.pending: set[str] = set()   # clip ids being transcribed (set by the main window)
 
         self._pending: list[int] = []
@@ -183,7 +183,7 @@ class Sidebar(QTabWidget):
                     if q in text.lower():
                         self._narr_item(f"{_mmss(c['t'] + a)}   {text}", c["t"] + a)
                 continue
-            head = self._narr_item(f"🎙 Clip {n}  ·  at {_mmss(c['t'])}  ·  {c['dur']:.0f}s", c["t"])
+            head = self._narr_item(f"Clip {n}  ·  at {_mmss(c['t'])}  ·  {c['dur']:.0f}s", c["t"])
             head.setFont(bold)
             if segs:
                 for a, _b, text in segs:
@@ -194,7 +194,7 @@ class Sidebar(QTabWidget):
                 it.setForeground(QColor("#888"))
         if lst.count() == 0:
             msg = ("No matches." if q else
-                   "No narration yet.\n\nPress F6 (🎙 Narrate) and talk while you draw. "
+                   "No narration yet.\n\nPress F6 (Narrate) and talk while you draw. "
                    "Then click any line here to hear it again.")
             it = QListWidgetItem(msg)
             it.setFlags(Qt.ItemFlag.NoItemFlags)

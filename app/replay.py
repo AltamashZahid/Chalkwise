@@ -805,17 +805,17 @@ class ReplayDialog(QDialog):
     def __init__(self, renderer: ReplayRenderer, parent=None):
         super().__init__(parent)
         self.r = renderer
-        self.setWindowTitle("Replay my work" + ("  ·  🎙 narrated" if renderer.narrated else ""))
+        self.setWindowTitle("Replay my work" + ("  ·  narrated" if renderer.narrated else ""))
         self.resize(900, 820)
         self.t = 0.0
         self.playing = False
 
         self.canvas = _Canvas()
-        self.play_btn = QPushButton("⏸")
-        self.play_btn.setFixedWidth(44)
+        self.play_btn = QPushButton("Pause")
+        self.play_btn.setFixedWidth(72)
         self.play_btn.clicked.connect(self.toggle)
-        restart = QPushButton("⏮")
-        restart.setFixedWidth(44)
+        restart = QPushButton("Restart")
+        restart.setFixedWidth(72)
         restart.setToolTip("Restart")
         restart.clicked.connect(self.restart)
         self.slider = QSlider(Qt.Orientation.Horizontal)
@@ -827,9 +827,9 @@ class ReplayDialog(QDialog):
         self.speed.addItems(self.SPEEDS)
         self.speed.setCurrentIndex(1)
         self.speed.currentIndexChanged.connect(self._speed_changed)
-        export = QPushButton("💾 Export video…")
+        export = QPushButton("Export video…")
         export.clicked.connect(self.export)
-        share = QPushButton("🌐 Share as web page…")
+        share = QPushButton("Share as web page…")
         share.setToolTip("One .html file anyone can open in a browser: video, voice, captions and a clickable transcript")
         share.clicked.connect(self.share_html)
         self.cc = QCheckBox("CC")
@@ -841,7 +841,7 @@ class ReplayDialog(QDialog):
         # narration playback
         self.player = None
         self._audio_file = None
-        self.sound = QCheckBox("🔊 Voice")
+        self.sound = QCheckBox("Voice")
         self.sound.setVisible(renderer.narrated)
         self.sound.setChecked(True)
         self.sound.toggled.connect(self._sound_toggled)
@@ -894,14 +894,14 @@ class ReplayDialog(QDialog):
         if self.t >= self.r.total:
             self.t = 0.0
         self.playing = True
-        self.play_btn.setText("⏸")
+        self.play_btn.setText("Pause")
         self._clock.start()
         self._timer.start()
         self._sync_audio(force=True)
 
     def pause(self):
         self.playing = False
-        self.play_btn.setText("▶")
+        self.play_btn.setText("Play")
         self._timer.stop()
         if self.player:
             self.player.pause()

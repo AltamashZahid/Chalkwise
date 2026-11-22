@@ -62,7 +62,7 @@ HANDLE_PX = 4.5        # half-size of resize handles, in screen pixels
 ROT_OFFSET_PX = 26     # rotate knob distance above the box, in screen pixels
 LASER_TRAIL = 0.45     # seconds a laser trail stays visible
 SPOKEN_COLOR = QColor(255, 214, 0, 120)
-BADGE_PX = 8           # radius of the 🔊 "hear what I said" badge, in screen pixels
+BADGE_PX = 8           # radius of the speaker ("hear what I said") badge, in screen pixels
 VOICE_GLOW = 2.5       # seconds around the playing moment in which drawings light up
 HANDLE_CURSORS = {
     "tl": Qt.CursorShape.SizeFDiagCursor, "br": Qt.CursorShape.SizeFDiagCursor,
@@ -984,7 +984,7 @@ class PdfView(QGraphicsView):
             return
         if self._badge_at(pos) is not None:
             self.viewport().setCursor(Qt.CursorShape.PointingHandCursor)
-            self.viewport().setToolTip("🔊 Click to hear what you said when you drew this")
+            self.viewport().setToolTip("Click to hear what you said when you drew this")
             return
         self.viewport().setToolTip("")
         a = self.selected_annot
@@ -1073,7 +1073,7 @@ class PdfView(QGraphicsView):
                 menu.addAction("Change colour…", lambda: self.change_annot_color(annot))
             t = self.pdf.annot_time(annot["xref"])
             if t is not None and self.pdf.recorder.clip_at(t):
-                menu.addAction("🔊 Hear what I said here", lambda: self.hear_requested.emit(t))
+                menu.addAction("Hear what I said here", lambda: self.hear_requested.emit(t))
             if annot["type"] in self.pdf.ROTATABLE_TYPES:
                 menu.addAction("Rotate 90° ↻", lambda: self.rotate_annot(annot, 90))
                 menu.addAction("Rotate 90° ↺", lambda: self.rotate_annot(annot, -90))
@@ -1081,9 +1081,9 @@ class PdfView(QGraphicsView):
             menu.addSeparator()
         if self.selection and self.selection[0] == i:
             menu.addAction("Copy", self.copy_selection)
-            menu.addAction("📖 Look up meaning", self.lookup_meaning)
-            menu.addAction("🔊 Read aloud", self.read_aloud)
-            menu.addAction("🔍 Search the web", lambda: web_search(self.selected_text()))
+            menu.addAction("Look up meaning", self.lookup_meaning)
+            menu.addAction("Read aloud", self.read_aloud)
+            menu.addAction("Search the web", lambda: web_search(self.selected_text()))
             menu.addSeparator()
             menu.addAction("Highlight", lambda: self.markup_selection("highlight"))
             menu.addAction("Underline", lambda: self.markup_selection("underline"))
@@ -1417,7 +1417,7 @@ class PdfView(QGraphicsView):
         self.sel_bar.hide()
         tts.say(" ".join(parts))
         self.speaking_changed.emit(True)
-        self.toast.show_message("🔊 Reading aloud · Esc to stop", 1400)
+        self.toast.show_message("Reading aloud · Esc to stop", 1400)
 
     def stop_reading(self):
         if self._tts is not None and self._speak is not None:
