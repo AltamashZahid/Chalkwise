@@ -4,6 +4,10 @@ A desktop PDF reader/editor built with **PySide6** (Qt) and **PyMuPDF** (MuPDF),
 
 Runs on **Windows** and **Linux** (macOS should work from source but is untested).
 
+**Download:** [Releases page](https://github.com/AltamashZahid/Chalkwise/releases/latest): the
+`.AppImage` (Linux, one file: `chmod +x` it and run), the `.tar.gz` (Linux, adds a menu entry via
+`./install.sh`) or the `.exe` (Windows installer).
+
 **Need help installing or learning it?** Give [FOR_LLM.md](FOR_LLM.md) to any AI assistant (ChatGPT, Claude, Gemini…)
 and ask it to walk you through. It covers installation on Windows and Linux, every feature, and troubleshooting.
 

@@ -35,11 +35,20 @@ Source code: https://github.com/AltamashZahid/Chalkwise
 
 ## Installation
 
-There is no public download page yet. The person either:
-- **(a)** was sent a ready-made file by the developer: an `.AppImage`, a `.tar.gz` or a `.exe`; or
-- **(b)** installs from the source code.
+Ready-made downloads are on the Releases page:
+**https://github.com/AltamashZahid/Chalkwise/releases/latest**
 
-Ask which applies.
+Scroll down to **Assets** and click one file to download it:
+
+| Their computer | File to download | Then follow |
+|---|---|---|
+| Linux, wants the simplest way | `Chalkwise-0.1.0-x86_64.AppImage` | Linux option 1 |
+| Linux, wants it in the app menu | `chalkwise-0.1.0-linux-x86_64.tar.gz` | Linux option 2 |
+| Windows | `PDFReader-Setup-0.1.0.exe` | Windows |
+
+Ignore the "Source code (zip / tar.gz)" links there: those are for developers (option 3). If someone sent
+them one of these files directly, that's the same file. Ask which computer they use, and if they're
+unsure whether it's 64-bit Intel/AMD or ARM, have them run `uname -m` (`x86_64` is the right one).
 
 ### Linux, option 1: the AppImage (one file, easiest)
 
