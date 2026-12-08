@@ -20,6 +20,13 @@ from PySide6.QtGui import QImage, QTransform
 from .recorder import Recorder
 
 
+# Text extraction expands typographic ligatures ("fi" stored as one glyph), so search, selection,
+# quotes, notes and the AI see "finding", not "ﬁnding".
+WORD_FLAGS = pymupdf.TEXTFLAGS_WORDS & ~pymupdf.TEXT_PRESERVE_LIGATURES
+TEXT_FLAGS = pymupdf.TEXTFLAGS_TEXT & ~pymupdf.TEXT_PRESERVE_LIGATURES
+SEARCH_FLAGS = pymupdf.TEXTFLAGS_SEARCH & ~pymupdf.TEXT_PRESERVE_LIGATURES
+
+
 class PasswordRequired(Exception):
     """Raised by PdfDocument.load when the file is encrypted."""
 
@@ -27,6 +34,23 @@ class PasswordRequired(Exception):
 MARKUP_KINDS = ("highlight", "underline", "strikeout", "squiggly")
 REPLAY_NAME = "pdf-reader-replay.zip"   # embedded file that carries the replay recording
 VERTEX_TYPES = {"Ink", "Line", "Polygon", "PolyLine"}
+
+
+def remove_embfile(doc: pymupdf.Document, name: str) -> None:
+    """Remove one attached file. MuPDF's embfile_del can leave another attachment's name pointing at
+    the deleted file's data (seen with two attachments), so rebuild the list without it instead."""
+    names = doc.embfile_names()
+    if name not in names:
+        return
+    keep = []
+    for n in names:
+        if n != name:
+            info = doc.embfile_info(n)
+            keep.append((n, doc.embfile_get(n), info.get("filename") or n, info.get("description") or ""))
+    while doc.embfile_count():
+        doc.embfile_del(0)
+    for n, data, filename, desc in keep:
+        doc.embfile_add(n, data, filename=filename, desc=desc)
 
 
 def _bytes(doc: pymupdf.Document) -> bytes:
@@ -185,7 +209,7 @@ class PdfDocument(QObject):
                 blob = doc.embfile_get(REPLAY_NAME)
             except Exception:
                 blob = None
-            doc.embfile_del(REPLAY_NAME)
+            remove_embfile(doc, REPLAY_NAME)
             data = doc.tobytes(garbage=1, no_new_id=True)
             doc.close()
             doc = pymupdf.open(stream=data, filetype="pdf")
@@ -228,8 +252,7 @@ class PdfDocument(QObject):
             if self.embed_replay and rec.start is not None and rec.has_content:
                 # save a copy that carries the recording, so the live document stays clean
                 out = pymupdf.open(stream=_bytes(self.doc), filetype="pdf")
-                if REPLAY_NAME in out.embfile_names():
-                    out.embfile_del(REPLAY_NAME)
+                remove_embfile(out, REPLAY_NAME)
                 out.embfile_add(REPLAY_NAME, rec.to_bytes(), filename=REPLAY_NAME,
                                 desc="Drawing replay + narration recorded by PDF Reader")
                 out.save(tmp, garbage=3, deflate=True)
@@ -368,13 +391,13 @@ class PdfDocument(QObject):
         """(x0, y0, x1, y1, word, block_no, line_no, word_no) tuples."""
         w = self._words.get(i)
         if w is None:
-            w = self._words[i] = self.doc[i].get_text("words")
+            w = self._words[i] = self.doc[i].get_text("words", flags=WORD_FLAGS)
         return w
 
     def search(self, text: str) -> list[tuple[int, pymupdf.Rect]]:
         hits = []
         for i in range(self.page_count):
-            hits.extend((i, r) for r in self.doc[i].search_for(text))
+            hits.extend((i, r) for r in self.doc[i].search_for(text, flags=SEARCH_FLAGS))
         return hits
 
     def span_at(self, i: int, x: float, y: float) -> dict | None:
@@ -398,6 +421,7 @@ class PdfDocument(QObject):
             "xref": a.xref,
             "type": a.type[1],
             "content": a.info.get("content", ""),
+            "subject": a.info.get("subject", ""),
             "rect": pymupdf.Rect(a.rect),
             "color": (a.colors or {}).get("stroke") or (a.colors or {}).get("fill"),
         }
@@ -417,11 +441,11 @@ class PdfDocument(QObject):
             for a in page.annots():
                 info = self._annot_info(i, a)
                 if info["type"] in ("Highlight", "Underline", "StrikeOut", "Squiggly"):
-                    info["text"] = page.get_textbox(a.rect).strip()
+                    info["text"] = page.get_text("text", clip=a.rect, flags=TEXT_FLAGS).strip()
                 out.append(info)
         return out
 
-    def add_markup(self, i: int, kind: str, rects: list, color, text: str = "") -> None:
+    def add_markup(self, i: int, kind: str, rects: list, color, text: str = "", subject: str = "") -> None:
         self.snapshot()
         page = self.doc[i]
         quads = [pymupdf.Rect(r).quad for r in rects]
@@ -433,6 +457,8 @@ class PdfDocument(QObject):
         }[kind]
         annot = add(quads)
         annot.set_colors(stroke=color)
+        if subject:         # case label (Facts, Issue, Holding…): kept in the standard /Subj field
+            annot.set_info(subject=subject)
         annot.update()
         self._done(i, annot.rect, draw=("markup", annot.xref, dict(
             kind=kind, rects=[tuple(pymupdf.Rect(r)) for r in rects], color=tuple(color))))

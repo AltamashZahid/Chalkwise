@@ -151,6 +151,26 @@ class MainWindow(QMainWindow):
         self.a_meaning = self._act("Look up &meaning", v.lookup_meaning, "Ctrl+D")
         self.a_find = self._act("&Find…", self.show_find, QKeySequence.StandardKey.Find)
 
+        # study (law students first)
+        from .study import dialogs as SD
+        from .study.labels import LABELS
+        self.a_brief = self._act("Case brief with AI…", lambda: SD.case_brief(self), "Ctrl+Shift+B",
+                                 tip="Claude reads the judgment and writes a brief linked to pages and paragraphs")
+        self.a_cite = self._act("Copy with citation", v.copy_with_citation, "Ctrl+Shift+C",
+                                tip="Copy the selected quote with its page and paragraph number")
+        self.a_notes_pdf = self._act("Export my notes as PDF…", lambda: SD.export_notes_pdf(self),
+                                     tip="All highlights and notes, grouped by label, with page numbers")
+        self.a_notes_copy = self._act("Copy my notes as text", lambda: SD.copy_notes(self))
+        self.a_glossary = self._act("Legal glossary…", lambda: SD.GlossaryDialog(self).show(), "Ctrl+Shift+G",
+                                    tip="Latin and legal terms in plain English (offline)")
+        self.label_actions = []
+        for k, (name, hexcol, hint) in enumerate(LABELS, 1):
+            a = self._act(name, lambda _=False, n=name: v.label_selection(n), f"Alt+{k}", tip=hint)
+            sw = QPixmap(12, 12)
+            sw.fill(QColor(hexcol))
+            a.setIcon(QIcon(sw))
+            self.label_actions.append(a)
+
         self.a_replay = self._act("Replay my work", self.open_replay, "F5",
                                   tip="Watch everything you drew and annotated play back as an animation")
         self.a_rec_pause = self._act("Pause recording", self.toggle_recording, checkable=True)
@@ -282,11 +302,25 @@ class MainWindow(QMainWindow):
         m.addSeparator()
         m.addAction("AI settings (key, model, voice)…", self.lesson_settings)
 
+        m = mb.addMenu("&Study")
+        m.addAction(self.a_brief)
+        m.addSeparator()
+        lm = m.addMenu("Highlight as")
+        lm.addActions(self.label_actions)
+        lm.setToolTipsVisible(True)
+        m.addAction(self.a_cite)
+        m.addSeparator()
+        m.addActions([self.a_notes_pdf, self.a_notes_copy])
+        m.addSeparator()
+        m.addAction(self.a_glossary)
+        m.setToolTipsVisible(True)
+
         self.plugin_menu = mb.addMenu("Pl&ugins")
 
         m = mb.addMenu("&Help")
         m.addAction("Welcome tour", lambda: self.show_welcome(force=True))
         m.addAction("Watch the sample lesson", self.open_sample_lesson)
+        m.addAction("Try the Study tools on a sample judgment", self.open_sample_judgment)
         m.addSeparator()
         m.addAction("Keyboard shortcuts", self.show_shortcuts)
         m.addAction("About", lambda: QMessageBox.about(
@@ -691,6 +725,22 @@ class MainWindow(QMainWindow):
         tour.open_sample.connect(self.open_sample_lesson)
         tour.new_lesson.connect(self.new_lesson)
         tour.exec()
+
+    def open_sample_judgment(self):
+        path = os.path.join(ROOT, "samples", "Sample judgment (fictional).pdf")
+        if not os.path.exists(path):
+            QMessageBox.information(self, "Sample judgment", "The sample judgment isn't installed.")
+            return
+        if self.open_file(path):
+            QMessageBox.information(
+                self, "Study tools",
+                "<b>A fictional judgment to practise on.</b><br><br>"
+                "&bull; Select a sentence and choose <b>Label</b> (or Alt+1 to Alt+7) to highlight it as Facts, "
+                "Issue, Rule, Holding, Reasoning, Dissent or Key quote.<br>"
+                "&bull; <b>Cite</b> (Ctrl+Shift+C) copies a quote with its page and paragraph number.<br>"
+                "&bull; Select a legal term like <i>duty of care</i> and press <b>Meaning</b> (Ctrl+D).<br>"
+                "&bull; <b>Study &rarr; Export my notes</b> gives you all your highlights, grouped.<br>"
+                "&bull; <b>Study &rarr; Case brief with AI</b> (Ctrl+Shift+B) writes a full brief.")
 
     def open_sample_lesson(self):
         if not os.path.exists(SAMPLE_LESSON):

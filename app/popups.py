@@ -5,11 +5,13 @@ import html
 import json
 
 from PySide6.QtCore import QPoint, QRect, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QGuiApplication
+from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication, QIcon, QPixmap
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QTextBrowser, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QTextBrowser, QToolButton, QVBoxLayout, QWidget
 
 from .animations import fade_in, fade_out
+from .study import glossary
+from .study.labels import LABELS
 
 DICT_API = "https://api.dictionaryapi.dev/api/v2/entries/en/"
 
@@ -63,6 +65,8 @@ class SelectionBar(QFrame):
     markup = Signal(str)
     meaning = Signal()
     search = Signal()
+    label = Signal(str)     # case label highlight
+    cite = Signal()
     speak = Signal()
 
     def __init__(self, parent: QWidget):
@@ -83,9 +87,20 @@ class SelectionBar(QFrame):
 
         btn("⧉ Copy", "Copy (Ctrl+C)", self.copy.emit)
         btn("Highlight", "Highlight", lambda: self.markup.emit("highlight"))
+        lab = btn("Label", "Highlight as Facts, Issue, Rule, Holding… (Alt+1 to Alt+7)", lambda: None)
+        menu = QMenu(lab)
+        for k, (name, hexcol, hint) in enumerate(LABELS, 1):
+            a = menu.addAction(f"{name}	Alt+{k}", lambda n=name: self.label.emit(n))
+            a.setToolTip(hint)
+            sw = QPixmap(12, 12)
+            sw.fill(QColor(hexcol))
+            a.setIcon(QIcon(sw))
+        lab.setMenu(menu)
+        lab.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         btn("U̲", "Underline", lambda: self.markup.emit("underline"))
         btn("S̶", "Strike out", lambda: self.markup.emit("strikeout"))
         self.meaning_btn = btn("Meaning", "Look up the meaning (Ctrl+D)", self.meaning.emit)
+        btn("Cite", "Copy with citation: the quote plus page and paragraph (Ctrl+Shift+C)", self.cite.emit)
         btn("Listen", "Read aloud (Ctrl+Shift+Space)", self.speak.emit)
         btn("Web", "Search the web", self.search.emit)
         self.hide()
@@ -140,7 +155,8 @@ class DictionaryCard(QFrame):
         head.addWidget(close)
 
         self.body = QTextBrowser(self)
-        self.body.setOpenExternalLinks(True)
+        self.body.setOpenLinks(False)
+        self.body.anchorClicked.connect(self._anchor)
         self.body.setMinimumHeight(70)
 
         foot = QHBoxLayout()
@@ -166,20 +182,46 @@ class DictionaryCard(QFrame):
         self._loading_timer = QTimer(self, interval=280)
         self._loading_timer.timeout.connect(self._tick_loading)
 
-    # --- public
-    def lookup(self, word: str, anchor: QRect) -> None:
-        word = word.strip().strip(".,;:!?\"'()[]{}“”‘’«»").strip()
-        if not word:
+    def _anchor(self, url: QUrl) -> None:
+        if url.scheme() == "dict":
+            self.lookup(url.path(), None, glossary_first=False)
+        else:
+            QDesktopServices.openUrl(url)
+
+    def _place(self, anchor: QRect | None) -> None:
+        if anchor is None:
             return
-        self.word = word
-        self.word_label.setText(html.escape(word))
-        self.phon_label.setText("")
         x = anchor.left()
         y = anchor.bottom() + 10
         if y + self.height() > self.parentWidget().height() - 6:
             y = anchor.top() - self.height() - 10
         self.move(clamp_into(self, QPoint(x, y)))
         fade_in(self, 220, dy=16)
+
+    # --- public
+    def lookup(self, word: str, anchor: QRect | None, glossary_first: bool = True) -> None:
+        """anchor None: reuse the card where it is (e.g. "general dictionary" from a glossary entry)."""
+        if glossary_first:
+            hit = glossary.lookup(word)
+            if hit:
+                term, entry = hit
+                self.word = term
+                self.word_label.setText(html.escape(term))
+                self.phon_label.setText(f"Legal glossary{' · ' + entry['lang'] if entry.get('lang') else ''}")
+                see = f"<p style='color:#6b7280'>Short for <i>{html.escape(entry['see'])}</i>.</p>"                     if entry.get("see") else ""
+                self._loading_timer.stop()
+                self.body.setHtml(f"{see}<p>{html.escape(entry['def'])}</p><p><a href='dict:"
+                                  f"{html.escape(term.split()[0])}'>General English dictionary</a></p>")
+                self._place(anchor)
+                return
+        word = " ".join(word.split()[:4])
+        word = word.strip().strip(".,;:!?\"'()[]{}“”‘’«»").strip()
+        if not word:
+            return
+        self.word = word
+        self.word_label.setText(html.escape(word))
+        self.phon_label.setText("")
+        self._place(anchor)
 
         key = word.lower()
         if key in self._cache:

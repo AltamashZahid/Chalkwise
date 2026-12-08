@@ -249,6 +249,8 @@ class PdfView(QGraphicsView):
         self.sel_bar.meaning.connect(self.lookup_meaning)
         self.sel_bar.search.connect(lambda: web_search(self.selected_text()))
         self.sel_bar.speak.connect(self.read_aloud)
+        self.sel_bar.label.connect(self.label_selection)
+        self.sel_bar.cite.connect(self.copy_with_citation)
         self.dict_card = DictionaryCard(self)
 
         self.verticalScrollBar().valueChanged.connect(self._on_scrolled)
@@ -516,7 +518,7 @@ class PdfView(QGraphicsView):
         if follow:
             self.sel_bar.follow(bounds)
         else:
-            self.sel_bar.show_at(bounds, short_text=len(self.selection[1]) <= 4)
+            self.sel_bar.show_at(bounds, short_text=len(self.selection[1]) <= 6)
 
     @staticmethod
     def line_rects(words) -> list:
@@ -565,7 +567,30 @@ class PdfView(QGraphicsView):
             return
         bounds = self._selection_bounds()
         self.sel_bar.hide()
-        self.dict_card.lookup(" ".join(text.split()[:4]), bounds)
+        self.dict_card.lookup(" ".join(text.split()[:8]), bounds)
+
+    def label_selection(self, label: str):
+        """Highlight the selection as a case label (Facts, Issue, Holding…)."""
+        if not self.selection:
+            self.toast.show_message("Select some text first")
+            return
+        from .study.labels import color_of
+        i, words = self.selection
+        self.pdf.add_markup(i, "highlight", self.line_rects(words), color_of(label), subject=label)
+        self.clear_selection()
+        self.toast.show_message(label, 900)
+
+    def copy_with_citation(self):
+        text = self.selected_text()
+        if not text:
+            self.toast.show_message("Select the passage to quote first")
+            return
+        from .study.cite import with_citation
+        i, words = self.selection
+        cited = with_citation(text, self.pdf.doc, self.pdf.path, i, min(w[1] for w in words))
+        QGuiApplication.clipboard().setText(cited)
+        self.sel_bar.hide()
+        self.toast.show_message("Copied with citation", 1400)
 
     # ================================================================ effects (animations on the page)
     def effect(self, i: int, unrot_rect, kind: str = "ripple", color: QColor | None = None, ms: int = 650):

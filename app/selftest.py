@@ -96,6 +96,17 @@ def run(report_path: str | None = None) -> int:
         return (f"anthropic {anthropic.__version__}, key stored: {'yes' if ai.get_key() else 'no'}, "
                 f"kept in {ai.key_location()}")
 
+    def study_tools():
+        import pymupdf
+
+        from .study import brief, cite, glossary, notes
+        assert glossary.lookup("the ratio decidendi")[0] == "ratio decidendi"
+        doc = pymupdf.open(os.path.join(os.path.dirname(SAMPLE_LESSON), "Sample judgment (fictional).pdf"))
+        assert cite.paragraph_number(doc, 0, 700) is not None
+        assert "=== Page 1 ===" in brief.document_text(doc, 0, 0)
+        notes.collect(doc)
+        return f"{len(glossary.terms())} glossary terms, citations and notes work"
+
     def read_aloud():
         from .osutil import multimedia_error
         if multimedia_error():
@@ -124,7 +135,7 @@ def run(report_path: str | None = None) -> int:
 
     for name, fn in [("maths typesetting", maths), ("lesson engine + physics", lesson), ("PDF handout", handout),
                      ("welcome tour scenes", tour), ("system voice", system_voice), ("Piper voice", piper_voice),
-                     ("read aloud", read_aloud), ("speech-to-text", speech_to_text), ("AI client", ai_client), ("video tool (ffmpeg)", video_tool),
+                     ("study tools", study_tools), ("read aloud", read_aloud), ("speech-to-text", speech_to_text), ("AI client", ai_client), ("video tool (ffmpeg)", video_tool),
                      ("main window", main_window)]:
         check(name, fn)
     head = f"PDF Reader self-test: {'all good' if not failures else f'{failures} problem(s)'}  (frozen={getattr(sys, 'frozen', False)})"
