@@ -10,13 +10,15 @@ ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
 datas = [
     (os.path.join(ROOT, "app", "lesson", "prompt.md"), os.path.join("app", "lesson")),
     (os.path.join(ROOT, "app", "study", "glossary.json"), os.path.join("app", "study")),
+    (os.path.join(ROOT, "app", "study", "tessdata", "eng.traineddata"), os.path.join("app", "study", "tessdata")),
     (os.path.join(ROOT, "app", "resources"), os.path.join("app", "resources")),
     (os.path.join(ROOT, "plugins"), "plugins"),
     (os.path.join(ROOT, "samples"), "samples"),
 ]
 binaries = []
 hiddenimports = ["app.lesson.ai", "app.lesson.dialog", "app.welcome", "app.readaloud",
-                 "app.study.dialogs", "app.study.brief", "app.study.notes", "app.study.cite", "app.study.glossary"]
+                 "app.study.dialogs", "app.study.brief", "app.study.notes", "app.study.cite", "app.study.glossary",
+                 "app.study.ocr", "app.study.flashcards", "app.study.flashcard_view"]
 if sys.platform == "win32":
     hiddenimports += ["keyring.backends.Windows"]
     NAME = "PDF Reader"

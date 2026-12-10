@@ -2,6 +2,11 @@
 import os
 import sys
 
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "--ocr-worker":
+    # background text recognition for Study > Make scanned pages searchable (no window)
+    from app.study.ocr import worker_main
+    sys.exit(worker_main(sys.argv[2:]))
+
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication

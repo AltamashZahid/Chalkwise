@@ -105,7 +105,32 @@ def run(report_path: str | None = None) -> int:
         assert cite.paragraph_number(doc, 0, 700) is not None
         assert "=== Page 1 ===" in brief.document_text(doc, 0, 0)
         notes.collect(doc)
-        return f"{len(glossary.terms())} glossary terms, citations and notes work"
+        y = doc[1].search_for("Damages should be reduced")[0].y0
+        for style in cite.STYLES:
+            assert "12" in cite.cite("x", doc, None, 1, y, style)[0], style
+        from .study import flashcards
+        assert flashcards.cloze("the occupier is not an insurer against every accident")[1]
+        return f"{len(glossary.terms())} glossary terms, citations ({len(cite.STYLES)} styles), notes, flashcards work"
+
+    def ocr_check():
+        import pymupdf
+
+        from .study import ocr
+        tess = ocr.tessdata_dir()
+        assert tess, "eng.traineddata not found"
+        page = pymupdf.open().new_page(width=300, height=80)
+        page.insert_text((20, 50), "Res judicata", fontsize=28)
+        pix = page.get_pixmap(dpi=150)
+        scan = pymupdf.open()
+        sp = scan.new_page(width=300, height=80)
+        sp.insert_image(sp.rect, pixmap=pix)
+        assert ocr.needs_ocr(sp)
+        words = ocr.recognise(sp, tess)
+        ocr.add_text_layer(sp, words)
+        got = sp.get_text().strip()
+        assert "judicata" in got.lower(), got
+        where = "bundled English data" if os.path.dirname(ocr.__file__) in tess else f"system data in {tess}"
+        return f"offline OCR works ({where})"
 
     def read_aloud():
         from .osutil import multimedia_error
@@ -135,7 +160,7 @@ def run(report_path: str | None = None) -> int:
 
     for name, fn in [("maths typesetting", maths), ("lesson engine + physics", lesson), ("PDF handout", handout),
                      ("welcome tour scenes", tour), ("system voice", system_voice), ("Piper voice", piper_voice),
-                     ("study tools", study_tools), ("read aloud", read_aloud), ("speech-to-text", speech_to_text), ("AI client", ai_client), ("video tool (ffmpeg)", video_tool),
+                     ("study tools", study_tools), ("OCR (scanned pages)", ocr_check), ("read aloud", read_aloud), ("speech-to-text", speech_to_text), ("AI client", ai_client), ("video tool (ffmpeg)", video_tool),
                      ("main window", main_window)]:
         check(name, fn)
     head = f"PDF Reader self-test: {'all good' if not failures else f'{failures} problem(s)'}  (frozen={getattr(sys, 'frozen', False)})"

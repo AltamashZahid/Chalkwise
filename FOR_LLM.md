@@ -22,7 +22,9 @@ If something isn't described here, assume the app doesn't do it.
 A desktop PDF reader for **Windows and Linux** that combines reading, highlighting and note-taking with study
 tools, especially for **law students**:
 - Colour-coded case labels.
-- Copy-with-citation that finds paragraph numbers.
+- Copy-with-citation that finds paragraph numbers, in Simple, OSCOLA, Bluebook or Indian (SCC/ILI) style.
+- Flashcards made from those highlights, with spaced repetition.
+- Offline OCR that makes scanned judgments searchable.
 - Notes export.
 - An offline legal glossary.
 - An AI case brief.
@@ -183,8 +185,8 @@ Each line says OK, SKIP (an optional part is missing, with the fix) or FAIL (wit
 | Search spoken narration | Sidebar → **Narration** tab has a search box over the transcript |
 | Search the web | Select text → **Web** on the selection bar |
 
-Search only finds real text. In a scanned PDF (pictures of pages) there is no text to find; see the
-limitations below.
+Search only finds real text. A scanned PDF (pictures of pages) has none until it's run through
+**Study → Make scanned pages searchable** (see Study tools below); after that, search works.
 
 ### Selecting text and the selection bar
 
@@ -202,11 +204,17 @@ limitations below.
 | **Copy with citation** | Select a passage → **Cite** on the selection bar, or **Ctrl+Shift+C** | The quote with its source, page and paragraph, ready to paste into an essay: *"Damages should be reduced by 20 per cent." (Harlow v Ellis, p. 2, para [12])*. It finds the judgment's paragraph numbers ("12." or "[12]") itself, and uses the printed page numbers if the PDF has them |
 | **Export my notes** | Study → **Export my notes as PDF…**, or **Copy my notes as text** | Every highlight and sticky note, grouped by label (Facts, Issue, Holding…), in page order, each with page and paragraph. The text version is Markdown and pastes cleanly into Word, Google Docs or Notion |
 | **Legal glossary** | Select a term → **Meaning** (Ctrl+D); or Study → **Legal glossary…** (Ctrl+Shift+G) to browse | Plain-English meanings of 115 Latin and legal terms (*ratio decidendi*, *obiter dictum*, *res judicata*, *volenti*, *duty of care*, *estoppel*…). Works **offline**. For other words, Meaning falls back to an online English dictionary (needs internet) |
+| **Citation style** | Study → **Citation style** → Simple / OSCOLA / Bluebook / Indian (SCC / ILI) | Changes what Cite copies. Simple: *"…" (Harlow v Ellis, p. 2, para [12])*. The formal styles put the quote on one line and a footnote-ready citation on the next, e.g. OSCOLA *Harlow v Ellis [2026] UKSC 5 [12].*, Bluebook *Harlow v. Ellis, 123 F.3d 456, ¶ 12.*, Indian *Harlow v. Ellis, (2026) 3 SCC 14, para 12.* In Word or Google Docs the case name pastes in italics. The app reads the case name and citation from the first page (or the AI brief); fix them in Study → Citation style → **Case name and citation…** (saved in the PDF) |
+| **Copy citation only** | Select a passage → **Ctrl+Alt+C** | Just the reference, for a footnote |
+| **Flashcards** | Study → Flashcards → **Review flashcards…** (Ctrl+Shift+K) | Made automatically from case-label highlights: one card per label for each case ("Harlow v Ellis: What did the court hold?" → all Holding highlights, with paragraphs) and a fill-in-the-gap card for each Key quote. Space shows the answer; grade it 1 Again, 2 Hard, 3 Good, 4 Easy. Cards you know come back after longer gaps (1 day, 3 days, about a week…), ones you miss come back the same session. Cards from every PDF are reviewed together; pick one case or all. "Open in the PDF" jumps to the passage. **Export flashcards for Anki…** writes a file Anki can import |
+| **Make scanned pages searchable (OCR)** | Study → **Make scanned pages searchable (OCR)…** (Ctrl+Shift+O). The app also suggests it when a scanned PDF is opened | Recognises the text of scanned pages **offline and free** (Tesseract, English; about 2–3 seconds a page) and lays it invisibly over the page image. The page looks the same, but now select, search, highlight, Cite, notes, flashcards and the AI brief all work. Save (Ctrl+S) to keep it; Ctrl+Z undoes it. Accuracy is very good on clean printed scans; blurry, tilted or stamped pages can have wrong words, so check quotes before using them |
 | **Case brief with AI** | Study → **Case brief with AI…** (Ctrl+Shift+B) | See [AI features](#ai-features-optional-need-an-anthropic-account) |
 
-Suggested workflow for a judgment: read it and label the key passages (Alt+1–7). Use Cite when quoting. Look
-up unfamiliar terms with Meaning. Then Study → Export my notes gives a revision sheet grouped by Facts, Issue,
-Holding and the rest.
+Suggested workflow for a judgment: if it's a scan, run Make scanned pages searchable first. Read it and label
+the key passages (Alt+1–7). Pick the citation style their course uses once, then use Cite when quoting. Look up
+unfamiliar terms with Meaning. Study → Export my notes gives a revision sheet grouped by Facts, Issue, Holding
+and the rest, and Study → Flashcards → Review (Ctrl+Shift+K) turns the same highlights into exam practice; a
+few minutes a day is the intended use.
 
 ### Marking up and editing
 
@@ -262,7 +270,7 @@ chooses the model: Claude Opus 5.5 (best, default), Sonnet 5.5 (cheaper) or Haik
    Study → Case brief; save the PDF with Ctrl+S to keep it), Make a new one.
 
 The AI is told to use only what the document says, but it can still make mistakes. Check important points
-against the judgment. A scanned PDF with no text can't be briefed.
+against the judgment. A scanned PDF has to go through Make scanned pages searchable before it can be briefed.
 
 **Animated lessons** (Lesson menu): type a topic and the app makes a narrated, animated explainer in the
 style of 3Blue1Brown. This is mainly for maths and science teaching. Without a key, *Copy prompt instead*
@@ -305,7 +313,10 @@ PDF. See README.md.
 | `chalkwise: command not found` after install.sh | `~/.local/bin` isn't on PATH. Use the app menu entry, or log out and back in, or run `~/.local/bin/chalkwise` |
 | "Sound is off: install the PulseAudio client library" | `sudo apt install libpulse0` |
 | Read aloud says it's downloading a voice | Normal the first time on Linux without speech-dispatcher; wait about a minute (needs internet once) |
-| Can't select or highlight text; search finds nothing | The PDF is a scan (images only). OCR isn't supported yet. Try another copy of the document with real text (e.g. downloaded from the court or a law database instead of scanned) |
+| Can't select or highlight text; search finds nothing | The PDF is a scan (images only). Run Study → **Make scanned pages searchable** (Ctrl+Shift+O), then save |
+| Recognised (OCR) text has wrong words | The scan is blurry, tilted or low-resolution. A cleaner copy (e.g. from the court website or a law database) gives better results. Always check OCR'd quotes against the page image |
+| Cite shows the file name instead of the case name, or no citation | Study → Citation style → **Case name and citation…** and type them once; they're saved in the PDF |
+| Flashcards window says there are no cards | Cards are made from case-label highlights only (Alt+1–7), not plain yellow highlights |
 | Selection stops at the end of a page | Selection works one page at a time; select the rest on the next page |
 | Case brief: "Add your Anthropic API key" | Set up AI access (see AI features) |
 | Case brief: "The API key was rejected" / "isn't allowed to use that model" | Key mistyped, revoked, or the account has no credit; check console.anthropic.com, or pick another model in AI settings |
@@ -320,7 +331,7 @@ PDF. See README.md.
 ## What it can't do yet
 
 Don't tell the user these exist:
-- **OCR**: no text recognition for scanned PDFs.
+- **OCR in other languages or of handwriting**: OCR is English only and for printed text.
 - **Selecting text across two pages** at once.
 - **Tabs** or **side-by-side** viewing of two documents.
 - **Translation**, form filling, digital signatures.

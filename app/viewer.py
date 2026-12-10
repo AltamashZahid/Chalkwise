@@ -580,17 +580,34 @@ class PdfView(QGraphicsView):
         self.clear_selection()
         self.toast.show_message(label, 900)
 
-    def copy_with_citation(self):
+    def copy_with_citation(self, quote: bool = True):
+        """Copy the selection with its citation (or just the citation) in the chosen style.
+
+        Plain text and HTML go on the clipboard together, so word processors get the case name in
+        italics and plain editors get clean text."""
         text = self.selected_text()
         if not text:
-            self.toast.show_message("Select the passage to quote first")
+            self.toast.show_message("Select the passage to quote first" if quote
+                                    else "Select the passage you're citing first")
             return
-        from .study.cite import with_citation
+        from PySide6.QtCore import QMimeData, QSettings
+        from .study.cite import cite
+        style = QSettings("PdfReader", "PdfReader").value("citeStyle", "Simple")
         i, words = self.selection
-        cited = with_citation(text, self.pdf.doc, self.pdf.path, i, min(w[1] for w in words))
-        QGuiApplication.clipboard().setText(cited)
+        plain, rich = cite(text, self.pdf.doc, self.pdf.path, i, min(w[1] for w in words), style, quote)
+        if QGuiApplication.platformName() == "offscreen":
+            QGuiApplication.clipboard().setText(plain)     # its clipboard crashes on exit with QMimeData
+        else:
+            mime = QMimeData()
+            mime.setText(plain)
+            mime.setHtml(rich)
+            QGuiApplication.clipboard().setMimeData(mime)
         self.sel_bar.hide()
-        self.toast.show_message("Copied with citation", 1400)
+        what = "Copied with citation" if quote else "Citation copied"
+        self.toast.show_message(what if style == "Simple" else f"{what} ({style})", 1600)
+
+    def copy_citation_only(self):
+        self.copy_with_citation(quote=False)
 
     # ================================================================ effects (animations on the page)
     def effect(self, i: int, unrot_rect, kind: str = "ripple", color: QColor | None = None, ms: int = 650):

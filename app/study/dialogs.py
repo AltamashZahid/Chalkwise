@@ -78,7 +78,8 @@ class BriefOptions(QDialog):
         model = dict(MODELS).get(self.model, self.model).split(" — ")[0]
         if chars < 200:
             self.info.setText("<b>These pages have no text layer</b> (it looks like a scan, i.e. pictures of "
-                              "pages), so the AI can't read them. A scanned judgment needs OCR first.")
+                              "pages), so the AI can't read them. Run <b>Study &rarr; Make scanned pages "
+                              "searchable</b> (Ctrl+Shift+O) first; it's free and works offline.")
             self.go.setEnabled(False)
         elif tokens > B.MAX_INPUT_TOKENS:
             self.info.setText(f"That's about {tokens:,} tokens, more than the AI can read at once. "
@@ -309,3 +310,179 @@ def copy_notes(main):
         return
     QGuiApplication.clipboard().setText(notes.to_markdown(main.pdf.doc, main.pdf.path))
     main.view.toast.show_message("Notes copied as text (Markdown)", 1800)
+
+
+# ================================================================== OCR
+def make_searchable(main):
+    """Recognise the text of scanned pages (offline) and add it as an invisible layer."""
+    from . import ocr
+    if not _need_doc(main):
+        return
+    pdf = main.pdf
+    pages = ocr.scanned_pages(pdf.doc)
+    if not pages:
+        QMessageBox.information(main, "Make scanned pages searchable",
+                                "Every page of this PDF already has text you can select and search. "
+                                "Nothing to do.")
+        return
+    if not ocr.tessdata_dir():
+        QMessageBox.warning(main, "Make scanned pages searchable",
+                            "The text-recognition data (eng.traineddata) is missing from this copy of the app. "
+                            "Reinstall it, or on Linux install it with:  sudo apt install tesseract-ocr-eng")
+        return
+    secs = max(1, round(len(pages) * 2.5))
+    est = f"about {secs} seconds" if secs < 90 else f"about {round(secs / 60)} minutes"
+    prog = QProgressDialog(f"Reading {len(pages)} scanned page(s), {est}…", "Stop", 0, len(pages), main)
+    prog.setWindowTitle("Make scanned pages searchable")
+    prog.setWindowModality(Qt.WindowModality.WindowModal)
+    prog.setMinimumDuration(0)
+    prog.setValue(0)
+    pdf.snapshot()                       # one undo step for the whole run
+    state = {"done": 0, "words": 0}
+    try:
+        worker = ocr.start(pdf, pages, main)
+    except Exception as e:
+        prog.close()
+        pdf.undo()
+        QMessageBox.warning(main, "Make scanned pages searchable", str(e))
+        return
+    main._ocr_job = worker                # keep it alive
+
+    def page_done(i, words):
+        if pdf.doc is None or i >= pdf.doc.page_count:
+            return
+        state["words"] += ocr.add_text_layer(pdf.doc[i], words)
+        state["done"] += 1
+        pdf._touch([i])
+        if abs(i - main.view.current_page) <= 1:          # a ripple on the pages in view
+            main.view.effect(i, pdf.doc[i].rect, "pulse", ms=900)
+
+    def progress(k, n):
+        prog.setLabelText(f"Reading page {k} of {n}…")
+        prog.setValue(k)
+
+    def finished():
+        prog.close()
+        main._ocr_job = None
+        if state["done"]:
+            main.view.toast.show_message(
+                f"{state['done']} page(s) are now searchable ({state['words']:,} words). "
+                "Save to keep it.", 3600)
+            main._update_ui()
+        else:
+            pdf.undo()
+
+    def failed(msg):
+        prog.close()
+        main._ocr_job = None
+        QMessageBox.warning(main, "Make scanned pages searchable", f"Text recognition stopped:\n\n{msg}")
+        if not state["done"]:
+            pdf.undo()
+
+    worker.page_done.connect(page_done)
+    worker.progress.connect(progress)
+    worker.finished.connect(finished)
+    worker.failed.connect(failed)
+    prog.canceled.connect(worker.cancel)
+
+
+# ================================================================== citation style + case details
+class CaseDetails(QDialog):
+    """The case name and citation used by Cite, notes and flashcards (kept inside the PDF)."""
+
+    def __init__(self, main):
+        super().__init__(main)
+        from .cite import case_info
+        self.main = main
+        info = case_info(main.pdf.doc, main.pdf.path)
+        self.setWindowTitle("Case name and citation")
+        self.name = QLineEdit(info["name"])
+        self.cit = QLineEdit(info["citation"], placeholderText="e.g. [2017] UKSC 5   or   (1973) 4 SCC 225")
+        src = {"you": "you typed earlier", "brief": "the AI brief", "page": "the first page of the PDF"}[info["from"]]
+        note = QLabel(f"Filled in from {src}. Fix anything that's wrong; it's saved inside this PDF.",
+                      wordWrap=True)
+        note.setStyleSheet("color:#6b7280")
+        form = QFormLayout()
+        form.addRow("Case name", self.name)
+        form.addRow("Citation", self.cit)
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(self._save)
+        bb.rejected.connect(self.reject)
+        lay = QVBoxLayout(self)
+        lay.addLayout(form)
+        lay.addWidget(note)
+        lay.addWidget(bb)
+        self.setMinimumWidth(480)
+
+    def _save(self):
+        from .cite import store_case
+        name = " ".join(self.name.text().split())
+        if not name:
+            self.name.setFocus()
+            return
+        store_case(self.main.pdf, name, " ".join(self.cit.text().split()))
+        self.main._update_ui()
+        self.accept()
+
+
+def case_details(main):
+    if _need_doc(main):
+        CaseDetails(main).exec()
+
+
+# ================================================================== flashcards
+def make_flashcards(main, quiet: bool = False) -> bool:
+    from . import flashcards as F
+    if not _need_doc(main):
+        return False
+    deck = F.load()
+    total, new, removed = F.sync(deck, main.pdf.doc, main.pdf.path)
+    F.save(deck)
+    if quiet:
+        return total > 0
+    if not total:
+        QMessageBox.information(
+            main, "Flashcards",
+            "Flashcards are made from case-label highlights. Select a passage and press Alt+1 to Alt+7 "
+            "(Facts, Issue, Rule, Holding, Reasoning, Dissent / obiter, Key quote), then try again.")
+        return False
+    extra = f", {removed} removed" if removed else ""
+    main.view.toast.show_message(f"{total} flashcard(s) for this case ({new} new{extra})", 2400)
+    return True
+
+
+def review_flashcards(main):
+    from . import flashcards as F
+    from .flashcard_view import ReviewDialog
+    if main.pdf.is_open:
+        make_flashcards(main, quiet=True)
+    deck = F.load()
+    if not deck["cards"]:
+        QMessageBox.information(
+            main, "Flashcards",
+            "You have no flashcards yet. Highlight passages with the case labels (Alt+1 to Alt+7) and they "
+            "become flashcards: one per label for each case, plus a fill-in-the-gap card for every key quote.")
+        return
+    current = None
+    if main.pdf.is_open:
+        from .cite import case_info
+        current = case_info(main.pdf.doc, main.pdf.path)["name"]
+    ReviewDialog(main, deck, current).exec()
+
+
+def export_anki(main):
+    from . import flashcards as F
+    if main.pdf.is_open:
+        make_flashcards(main, quiet=True)
+    deck = F.load()
+    if not deck["cards"]:
+        QMessageBox.information(main, "Flashcards", "There are no flashcards to export yet.")
+        return
+    out, _ = QFileDialog.getSaveFileName(main, "Export flashcards for Anki",
+                                         os.path.join(_start_dir(main), "Chalkwise flashcards.txt"),
+                                         "Anki import file (*.txt)")
+    if not out:
+        return
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(F.to_anki(deck))
+    main.view.toast.show_message(f"Exported {len(deck['cards'])} cards. In Anki: File → Import", 3000)

@@ -156,8 +156,30 @@ class MainWindow(QMainWindow):
         from .study.labels import LABELS
         self.a_brief = self._act("Case brief with AI…", lambda: SD.case_brief(self), "Ctrl+Shift+B",
                                  tip="Claude reads the judgment and writes a brief linked to pages and paragraphs")
-        self.a_cite = self._act("Copy with citation", v.copy_with_citation, "Ctrl+Shift+C",
+        self.a_cite = self._act("Copy with citation", lambda: v.copy_with_citation(), "Ctrl+Shift+C",
                                 tip="Copy the selected quote with its page and paragraph number")
+        self.a_cite_only = self._act("Copy citation only (for a footnote)", lambda: v.copy_citation_only(),
+                                     "Ctrl+Alt+C", tip="Just the reference, in your citation style")
+        self.a_case = self._act("Case name and citation…", lambda: SD.case_details(self),
+                                tip="Check or correct the case name and citation that Cite uses")
+        from .study.cite import STYLES, STYLE_HINTS
+        self.cite_group = QActionGroup(self)
+        cur_style = self.settings.value("citeStyle", "Simple")
+        self.style_actions = []
+        for name in STYLES:
+            a = QAction(name, self, checkable=True, checked=(name == cur_style))
+            a.setToolTip(STYLE_HINTS[name])
+            a.triggered.connect(lambda _=False, n=name: self._set_cite_style(n))
+            self.cite_group.addAction(a)
+            self.style_actions.append(a)
+        self.a_ocr = self._act("Make scanned pages searchable (OCR)…", lambda: SD.make_searchable(self),
+                               "Ctrl+Shift+O", tip="Recognise the text of scanned pages, offline, so you "
+                                                   "can select, search, highlight and cite it")
+        self.a_cards_make = self._act("Make flashcards from this PDF", lambda: SD.make_flashcards(self),
+                                      tip="One card per case label, plus fill-in-the-gap cards for key quotes")
+        self.a_cards_review = self._act("Review flashcards…", lambda: SD.review_flashcards(self), "Ctrl+Shift+K",
+                                        tip="Spaced repetition: cards you know well come back less often")
+        self.a_cards_anki = self._act("Export flashcards for Anki…", lambda: SD.export_anki(self))
         self.a_notes_pdf = self._act("Export my notes as PDF…", lambda: SD.export_notes_pdf(self),
                                      tip="All highlights and notes, grouped by label, with page numbers")
         self.a_notes_copy = self._act("Copy my notes as text", lambda: SD.copy_notes(self))
@@ -309,9 +331,19 @@ class MainWindow(QMainWindow):
         lm.addActions(self.label_actions)
         lm.setToolTipsVisible(True)
         m.addAction(self.a_cite)
+        m.addAction(self.a_cite_only)
+        sm = m.addMenu("Citation style")
+        sm.addActions(self.style_actions)
+        sm.setToolTipsVisible(True)
+        sm.addSeparator()
+        sm.addAction(self.a_case)
         m.addSeparator()
+        fm = m.addMenu("Flashcards")
+        fm.addActions([self.a_cards_review, self.a_cards_make, self.a_cards_anki])
+        fm.setToolTipsVisible(True)
         m.addActions([self.a_notes_pdf, self.a_notes_copy])
         m.addSeparator()
+        m.addAction(self.a_ocr)
         m.addAction(self.a_glossary)
         m.setToolTipsVisible(True)
 
@@ -465,6 +497,11 @@ class MainWindow(QMainWindow):
         self._rebuild_recent_menu()
 
     # ================================================================ UI state
+    def _set_cite_style(self, name: str):
+        self.settings.setValue("citeStyle", name)
+        from .study.cite import STYLE_HINTS
+        self.view.toast.show_message(f"Citation style: {name}  ·  {STYLE_HINTS[name]}", 2600)
+
     def _update_ui(self):
         has = self.pdf.is_open
         for a in self.doc_actions:
@@ -846,11 +883,19 @@ class MainWindow(QMainWindow):
         from .lesson.handout import LESSON_NAME
         if LESSON_NAME in self.pdf.doc.embfile_names():
             self.view.toast.show_message("This PDF contains an animated lesson — press F7 to play it", 3600)
+        elif self._looks_scanned():
+            self.view.toast.show_message("This PDF is a scan, so its text can't be selected yet. "
+                                         "Study → Make scanned pages searchable (Ctrl+Shift+O)", 5000)
         elif self.pdf.replay_restored:
             rec = self.pdf.recorder
             voice = f" + {len(rec.clips)} voice clip(s)" if rec.clips else ""
             self.view.toast.show_message(f"This PDF has a saved replay ({rec.steps} steps{voice}) — press F5", 3200)
         return True
+
+    def _looks_scanned(self) -> bool:
+        from .study.ocr import needs_ocr
+        doc = self.pdf.doc
+        return any(needs_ocr(doc[i]) for i in range(min(2, doc.page_count)))
 
     def save(self) -> bool:
         if not self.pdf.is_open:
