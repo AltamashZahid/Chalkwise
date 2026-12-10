@@ -34,7 +34,7 @@ python -m venv .venv
 .venv\Scripts\python.exe tools\build_windows.py
 ```
 
-This builds `dist\PDFReader-Setup-0.1.0.exe` (about 230 MB): a normal installer with Start-menu and desktop
+This builds `dist\PDFReader-Setup-0.2.0.exe` (about 230 MB): a normal installer with Start-menu and desktop
 shortcuts, no admin rights needed, and an uninstaller. Python and every library are included, so testers
 need nothing else. Requires PyInstaller (`pip install pyinstaller`) and Inno Setup 6
 (`winget install JRSoftware.InnoSetup --scope user`).
@@ -51,8 +51,8 @@ If an installed copy misbehaves, run `"PDF Reader.exe" --selftest report.txt`. I
 This builds two packages in `dist/` (about 380 MB each; run it on Linux with `desktop-file-utils` installed).
 Python and every library are included:
 
-- `Chalkwise-0.1.0-x86_64.AppImage`: one file. `chmod +x` it and double-click, on any distro.
-- `chalkwise-0.1.0-linux-x86_64.tar.gz`: unpack and run `./install.sh`. It adds Chalkwise to the app
+- `Chalkwise-0.2.0-x86_64.AppImage`: one file. `chmod +x` it and double-click, on any distro.
+- `chalkwise-0.2.0-linux-x86_64.tar.gz`: unpack and run `./install.sh`. It adds Chalkwise to the app
   menu and to "Open with" for PDFs, for your user only (no sudo). `./install.sh --uninstall` removes it.
 
 Everything works on a plain install. A few optional system packages make it better:

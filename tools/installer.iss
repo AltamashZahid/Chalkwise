@@ -2,7 +2,7 @@
 ; Installs for the current user only (no admin prompt).
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.2.0"
 #endif
 #define AppName "PDF Reader"
 #define AppExe "PDF Reader.exe"

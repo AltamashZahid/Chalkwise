@@ -1,7 +1,7 @@
 # Chalkwise: guide for AI assistants
 
 This file is written for an AI assistant (ChatGPT, Claude, Gemini, etc.). A person has given it to you so you
-can help them **install** Chalkwise and **learn its features**. Everything below is accurate for version 0.1.0.
+can help them **install** Chalkwise and **learn its features**. Everything below is accurate for version 0.2.0.
 If something isn't described here, assume the app doesn't do it.
 
 ## How to help the person
@@ -44,9 +44,9 @@ Scroll down to **Assets** and click one file to download it:
 
 | Their computer | File to download | Then follow |
 |---|---|---|
-| Linux, wants the simplest way | `Chalkwise-0.1.0-x86_64.AppImage` | Linux option 1 |
-| Linux, wants it in the app menu | `chalkwise-0.1.0-linux-x86_64.tar.gz` | Linux option 2 |
-| Windows | `PDFReader-Setup-0.1.0.exe` | Windows |
+| Linux, wants the simplest way | `Chalkwise-0.2.0-x86_64.AppImage` | Linux option 1 |
+| Linux, wants it in the app menu | `chalkwise-0.2.0-linux-x86_64.tar.gz` | Linux option 2 |
+| Windows | `PDFReader-Setup-0.2.0.exe` | Windows |
 
 Ignore the "Source code (zip / tar.gz)" links there: those are for developers (option 3). If someone sent
 them one of these files directly, that's the same file. Ask which computer they use, and if they're
@@ -54,7 +54,7 @@ unsure whether it's 64-bit Intel/AMD or ARM, have them run `uname -m` (`x86_64` 
 
 ### Linux, option 1: the AppImage (one file, easiest)
 
-File name: `Chalkwise-0.1.0-x86_64.AppImage` (about 380 MB). It works on most 64-bit Intel/AMD distributions.
+File name: `Chalkwise-0.2.0-x86_64.AppImage` (about 380 MB). It works on most 64-bit Intel/AMD distributions.
 It will not work on ARM computers such as a Raspberry Pi.
 
 Clicking way:
@@ -65,8 +65,8 @@ Clicking way:
 
 Terminal way:
 ```
-chmod +x ~/Downloads/Chalkwise-0.1.0-x86_64.AppImage
-~/Downloads/Chalkwise-0.1.0-x86_64.AppImage
+chmod +x ~/Downloads/Chalkwise-0.2.0-x86_64.AppImage
+~/Downloads/Chalkwise-0.2.0-x86_64.AppImage
 ```
 
 If nothing happens, or there is an error mentioning **FUSE** or `libfuse.so.2`, they have two options:
@@ -78,12 +78,12 @@ An AppImage does not add itself to the app menu. For a menu entry, use option 2.
 
 ### Linux, option 2: the .tar.gz with the installer script (adds a menu entry)
 
-File name: `chalkwise-0.1.0-linux-x86_64.tar.gz`. It installs for the current user only and needs no
+File name: `chalkwise-0.2.0-linux-x86_64.tar.gz`. It installs for the current user only and needs no
 administrator password.
 ```
 cd ~/Downloads
-tar -xzf chalkwise-0.1.0-linux-x86_64.tar.gz
-cd chalkwise-0.1.0
+tar -xzf chalkwise-0.2.0-linux-x86_64.tar.gz
+cd chalkwise-0.2.0
 ./install.sh
 ```
 
@@ -127,7 +127,7 @@ One command for all of them on Ubuntu 24.04+:
 
 ### Windows
 
-- **Installer** (`PDFReader-Setup-0.1.0.exe`, about 230 MB): double-click it and follow the steps. No
+- **Installer** (`PDFReader-Setup-0.2.0.exe`, about 230 MB): double-click it and follow the steps. No
   administrator rights are needed. If Windows SmartScreen warns "Windows protected your PC", click
   **More info** → **Run anyway**; the installer is not code-signed yet. It adds Start menu and desktop
   shortcuts, and can add "Open with" for PDFs. Uninstall from Settings → Apps.
@@ -142,7 +142,7 @@ One command for all of them on Ubuntu 24.04+:
 
 A built-in health check covers maths rendering, lessons, PDF writing, voices, study tools, speech-to-text,
 the AI client and video export, and writes a report:
-- AppImage: `./Chalkwise-0.1.0-x86_64.AppImage --selftest ~/chalkwise-report.txt`
+- AppImage: `./Chalkwise-0.2.0-x86_64.AppImage --selftest ~/chalkwise-report.txt`
 - Installed with `install.sh`: `~/.local/bin/chalkwise --selftest ~/chalkwise-report.txt`
 - From source: `.venv/bin/python main.py --selftest report.txt`
 - Windows installed: `"PDF Reader.exe" --selftest report.txt`
